@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
 not covered here; see the git history for those.
 
 
+## [Unreleased]
+
+### Tests
+
+- **Analytic equilibrium allocation checks read through `min_allocated` in
+  `test/helpers/allocations.jl`**, replacing the single-reading `allocations` wrapper in
+  `test/analytic/equilibria.jl`. Warming once behind the function barrier and taking the minimum
+  of five warm readings filters sporadic runtime or cross-thread allocation spikes; positive
+  controls and unit tests verify barrier sensitivity, warm-up exclusion, spike rejection, final
+  reading participation, `n >= 1` validation, and keyword forwarding.
+
+
 ## [0.9.3] - 2026-11-14
 
 ### Changed

@@ -6,22 +6,130 @@ using Test
 
 using ElectromagneticFields: FIELD_FUNCTION_NAMES
 
+include("../helpers/allocations.jl")
+
 # testing parameters
 const t = 1.0
 const ξ = [1.05, 0.5, 0.5]
 
 generics() = (getfield(ElectromagneticFields, name) for name in FIELD_FUNCTION_NAMES)
 
-"""
-Allocations of one call to `f`, measured behind a function barrier.
+_alloc_vec!(sink) = (sink[] = Vector{Float64}(undef, 16); nothing)
+_noop_add(x) = x + 1
+_count_call!(calls) = (calls[] += 1; nothing)
 
-`f` arrives untyped from `generics()`, so the call is dynamically dispatched and `@allocated`
-applied to it directly charges for boxing the result rather than for the work — the barrier
-`docs/src/interface.md` prescribes for users is needed here for the same reason.
-"""
-@noinline function allocations(f, field, t, ξ)
-    f(field, t, ξ)      # warm up
-    @allocated(f(field, t, ξ))
+function _alloc_on_call!(calls, sink, target)
+    calls[] += 1
+    if calls[] == target
+        sink[] = Vector{Float64}(undef, 64)
+    end
+    return nothing
+end
+
+function _alloc_except_call!(calls, sink, target)
+    calls[] += 1
+    if calls[] != target
+        sink[] = Vector{Float64}(undef, 64)
+    end
+    return nothing
+end
+
+function _alloc_after_warmup!(calls, sink)
+    calls[] += 1
+    if calls[] > 1
+        sink[] = Vector{Float64}(undef, 16)
+    end
+    return nothing
+end
+
+function _record_kw!(calls, ok, expected, a, b; n = 0, scale = 1)
+    calls[] += 1
+    ok[] &= ((a, b, n, scale) == expected)
+    return a * scale + b + n
+end
+
+function _alloc_if_kw!(sink; allocate = false)
+    if allocate
+        sink[] = Vector{Float64}(undef, 16)
+    end
+    return nothing
+end
+
+@testset "$(rpad("min_allocated", 60))" begin
+    sink = Ref(Float64[])
+    calls = Ref(0)
+
+    # Positive controls: the barrier observes real heap allocations.
+    @test min_allocated(_alloc_vec!, sink) > 0
+    @test min_allocated(collect, ξ) > 0
+    @test min_allocated(_noop_add, 1) == 0
+
+    # `n < 1` is rejected before invoking `f`.
+    for (bad_n, pattern) in (
+        (0, r"^ArgumentError: min_allocated requires n >= 1, got 0$"),
+        (-1, r"^ArgumentError: min_allocated requires n >= 1, got -1$"),
+        (-5, r"^ArgumentError: min_allocated requires n >= 1, got -5$")
+    )
+        calls[] = 0
+        @test_throws pattern min_allocated(bad_n, _count_call!, calls)
+        @test calls[] == 0
+    end
+
+    # Warm-up call is excluded from the measured minimum; default `n = 5` makes 6 calls total.
+    calls[] = 0
+    @test min_allocated(_alloc_on_call!, calls, sink, 1) == 0
+    @test calls[] == 6
+
+    # An allocation on every measured reading is reported even when warm-up does not allocate.
+    calls[] = 0
+    @test min_allocated(_alloc_after_warmup!, calls, sink) > 0
+    @test calls[] == 6
+
+    # A stray spike on the first, middle, or final measured reading is rejected.
+    for target in (2, 4, 6)
+        calls[] = 0
+        @test min_allocated(_alloc_on_call!, calls, sink, target) == 0
+        @test calls[] == 6
+    end
+
+    calls[] = 0
+    @test min_allocated(3, _alloc_on_call!, calls, sink, 4) == 0
+    @test calls[] == 4
+
+    # The final reading (`n + 1`) contributes to the minimum for both default and explicit `n`.
+    calls[] = 0
+    @test min_allocated(_alloc_except_call!, calls, sink, 6) == 0
+    @test calls[] == 6
+
+    calls[] = 0
+    @test min_allocated(3, _alloc_except_call!, calls, sink, 4) == 0
+    @test calls[] == 4
+
+    # Explicit `n = 1` runs one warm-up call and one measured call.
+    calls[] = 0
+    @test min_allocated(1, _alloc_on_call!, calls, sink, 1) == 0
+    @test calls[] == 2
+
+    calls[] = 0
+    @test min_allocated(1, _alloc_on_call!, calls, sink, 2) > 0
+    @test calls[] == 2
+
+    # Positional and keyword arguments — including a keyword named `n` — are forwarded on every call.
+    ok = Ref(true)
+    calls[] = 0
+    @test min_allocated(_record_kw!, calls, ok, (2, 3, 7, 4), 2, 3; n = 7, scale = 4) == 0
+    @test calls[] == 6
+    @test ok[]
+
+    ok[] = true
+    calls[] = 0
+    @test min_allocated(2, _record_kw!, calls, ok, (5, 6, 9, 3), 5, 6; n = 9, scale = 3) ==
+          0
+    @test calls[] == 3
+    @test ok[]
+
+    @test min_allocated(_alloc_if_kw!, sink; allocate = true) > 0
+    @test min_allocated(_alloc_if_kw!, sink; allocate = false) == 0
 end
 
 """
@@ -43,7 +151,9 @@ function test_interface(field, t, ξ)
         v = f(field, t, ξ)
         @test (v isa Number ? typeof(v) : eltype(v)) === eltype(ξ)
 
-        @test allocations(f, field, t, ξ) == 0
+        # `f` arrives untyped from `generics()`; `min_allocated` serves as the function barrier
+        # and takes the minimum of five warm readings.
+        @test min_allocated(f, field, t, ξ) == 0
     end
 
     # the domain bounds take no time
