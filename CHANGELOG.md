@@ -9,7 +9,7 @@ not covered here; see the git history for those.
 
 ## [Unreleased]
 
-### Tests
+### Changed
 
 - **Analytic equilibrium allocation checks read through `min_allocated` in
   `test/helpers/allocations.jl`**, replacing the single-reading `allocations` wrapper in
