@@ -9,6 +9,13 @@ not covered here; see the git history for those.
 
 ## [Unreleased]
 
+### Added
+
+- **ExplicitImports.jl runs as part of the `core` test suite**, in
+  `test/quality/explicit_imports.jl`. The test checks `ElectromagneticFields` and
+  `ElectromagneticFieldsMakieExt` with `test_explicit_imports`, guarding against stale explicit
+  imports, non-owner imports and qualified accesses, self-qualified accesses, and new non-public
+  imports or qualified accesses.
 ### Changed
 
 - **Analytic equilibrium allocation checks read through `min_allocated` in
