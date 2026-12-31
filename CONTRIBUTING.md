@@ -39,11 +39,14 @@ file that also has unstaged changes, because the stages read files on disk. It r
   `githooks/nfc.jl` script
   (`julia --startup-file=no <path-to-ResearchHarness>/githooks/nfc.jl --apply <files>`).
 - **ast-grep** (stage 2.7), on staged `.jl` files, when `ast-grep` is on `PATH` and a trusted
-  `sgconfig.yml` lies in a parent directory strictly above the checkout (or in
-  `RESEARCH_HARNESS_AST_GREP_CONFIG` outside the checkout; configurations inside the checkout are
-  refused; 60 s limit): **blocks** on `error`-severity hits on lines added by the commit, and is
-  **advisory** on existing lines and on `warning` or `hint` hits. Skipped when `ast-grep` or a
-  trusted configuration is absent.
+  configuration is found (60 s limit): if `RESEARCH_HARNESS_AST_GREP_CONFIG` is non-empty, it takes
+  precedence over parent-directory discovery and must be an absolute path to an existing file
+  outside the checkout (relative paths and configurations inside the checkout are refused, and an
+  invalid override skips the stage without falling back to a parent `sgconfig.yml`); when
+  `RESEARCH_HARNESS_AST_GREP_CONFIG` is unset or empty, the hook uses the nearest `sgconfig.yml` in
+  a parent directory strictly above the checkout. It **blocks** on `error`-severity hits on lines
+  added by the commit, and is **advisory** on existing lines and on `warning` or `hint` hits.
+  Skipped when `ast-grep` or a trusted configuration is absent.
 - **Package load** (stage 3), when a `.jl` file is staged or deleted (600 s limit): **blocks** when
   `using ElectromagneticFields` fails in a fresh Julia process (such as on a syntax error or broken `include`).
 

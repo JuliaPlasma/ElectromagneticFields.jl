@@ -27,7 +27,7 @@ using Pkg
 Pkg.add("ElectromagneticFields")
 ```
 
-To use the optional plotting routines, load [Makie](https://docs.makie.org) or one of its backends (such as `CairoMakie`).
+To use the optional plotting routines, install and load [Makie](https://docs.makie.org) or one of its backends, for example `Pkg.add("CairoMakie")` followed by `using CairoMakie`.
 
 ## Quick Start
 
@@ -55,15 +55,15 @@ Equilibria and compatible perturbations compose symbolically before code generat
 
 ```julia
 perturbed = FieldFunctions(ThetaPinchEquilibrium(), EzCosZPerturbation(2.0))
-φ(perturbed, 0.0, [0.5, 0.5, 0.25])
-E♭(perturbed, 0.0, [0.5, 0.5, 0.25])
+φ(perturbed, 0.0, [0.5, 0.5, 0.125])
+E♭(perturbed, 0.0, [0.5, 0.5, 0.125])
 ```
 
 ## Capabilities
 
 ### Shipped Fields and Perturbations
 
-- **Axisymmetric tokamak equilibria**: Cartesian (`AxisymmetricTokamakCartesianEquilibrium`), cylindrical (`AxisymmetricTokamakCylindricalEquilibrium`), toroidal (`AxisymmetricTokamakToroidalEquilibrium`), and regularized toroidal (`AxisymmetricTokamakToroidalRegularizationEquilibrium`) charts, with ITER presets (`AxisymmetricTokamakCartesianITER`, `AxisymmetricTokamakCylindricalITER`, `AxisymmetricTokamakToroidalITER`).
+- **Axisymmetric tokamak equilibria**: Cartesian (`AxisymmetricTokamakCartesianEquilibrium`), cylindrical (`AxisymmetricTokamakCylindricalEquilibrium`), and toroidal (`AxisymmetricTokamakToroidalEquilibrium`) charts, plus a toroidal variant in a gauge regular on the magnetic axis (`AxisymmetricTokamakToroidalRegularizationEquilibrium`), with ITER presets (`AxisymmetricTokamakCartesianITER`, `AxisymmetricTokamakCylindricalITER`, `AxisymmetricTokamakToroidalITER`).
 - **Solov'ev Grad–Shafranov equilibria**: smooth (`SolovevEquilibrium`), single X-point (`SolovevXpointEquilibrium`), double X-point (`SolovevDoubleXpointEquilibrium`), and symmetric (`SolovevSymmetricEquilibrium`), with ITER, NSTX, and FRC presets (`SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevEquilibriumFRC`, `SolovevXpointEquilibriumITER`, `SolovevXpointEquilibriumNSTX`, `SolovevDoubleXpointEquilibriumNSTX`).
 - **Penning traps**: uniform (`PenningTrapUniformEquilibrium`), magnetic bottle (`PenningTrapBottleEquilibrium`), and asymmetric (`PenningTrapAsymmetricEquilibrium`) configurations.
 - **Other analytical fields**: Arnold–Beltrami–Childress (`ABCEquilibrium`), magnetic dipole (`DipoleField`), quadratic potentials (`QuadraticPotentialsField`), singular field (`SingularEquilibrium`), symmetric quadratic field (`SymmetricQuadraticEquilibrium`), and theta pinch (`ThetaPinchEquilibrium`).
@@ -96,7 +96,8 @@ plot_equilibrium(SolovevEquilibriumITER())
 ## Extending and Precompiling Custom Fields
 
 Custom fields subtype `CartesianEquilibrium` or `AnalyticEquilibrium` (and perturbations subtype `CartesianPerturbation` or `AnalyticPerturbation` under `ElectromagneticField` / `AnalyticField` / `CartesianField`).
-For Cartesian charts, defining the covariant vector potential components (`A₁`, `A₂`, `A₃`) and an optional electrostatic potential (`φ`) suffices; curvilinear charts also supply the coordinate maps, metric, `J`, `orientation`, and `periodic`.
+For Cartesian charts, custom types extend the unexported covariant vector potential methods (`ElectromagneticFields.A₁`, `A₂`, `A₃`) and optionally `φ`, written generically for symbolic tracing and paired with a symbolic-compatible parametric constructor (or a custom `symbolic_copy` method); curvilinear charts also supply the coordinate maps, metric, `J`, `orientation`, and `periodic`.
+See the *Adding a Field* section of the [Code Generation](https://juliaplasma.github.io/ElectromagneticFields.jl/stable/generation/) guide for the constructor and symbolic-method requirements.
 
 Generated code is keyed by field type rather than parameter values and cached across calls (`clear_field_cache!()` resets the cache after interactive method redefinitions; `cache = false` bypasses it, and `cse = false` disables common subexpression elimination).
 Downstream packages can precompile fixed or custom fields into their own package image by calling `@precompilable_fields` and passing `cache_module = @__MODULE__` to `FieldFunctions`; see the [Code Generation](https://juliaplasma.github.io/ElectromagneticFields.jl/stable/generation/) documentation for details.
