@@ -71,14 +71,16 @@ E♭(perturbed, 0.0, [0.5, 0.5, 0.25])
 
 ### Evaluation Interface
 
-Every accessor returns a scalar or a `StaticArrays` tensor following the musical-isomorphism convention (`♭` covariant, `♯` contravariant, `♮` physical orthonormal frame, and leading `D`/`DD` for derivatives with respect to chart coordinates):
+Every field and chart accessor returns a scalar or a `StaticArrays` tensor following the musical-isomorphism convention (`♭` covariant, `♯` contravariant, `♮` physical orthonormal frame, and leading `D`/`DD` for derivatives with respect to chart coordinates):
 
 - **Potentials**: `A♭`, `A♯`, `DA♭`, `DDA♭`, `φ`
 - **Magnetic field and two-form**: `B`, `DB`, `DDB`, `B♭`, `B♯`, `B♮`, `B♭♭`, `DB♭`
 - **Unit magnetic field and adapted frame**: `b♭`, `b♯`, `b♮`, `Db♭`, `Db♮`, `DDb♭`, `a♭`, `a♯`, `a♮`, `c♭`, `c♯`, `c♮`
 - **Electric field**: `E♭`, `E♯`, `DE♭`
 - **Metric and derivatives**: `g♭`, `g♯`, `Dg♭`, `Dg♯`, `DDg♭`, `DDg♯`
-- **Chart maps and metadata**: `to_cartesian`, `from_cartesian`, `DF`, `DF̄`, `J`, `rangemin`, `rangemax`, `functions`, `parameters`, `coordinates`, `orientation`, `periodic`, `equilibrium`, `perturbation`
+- **Chart maps and bounds**: `to_cartesian`, `from_cartesian`, `DF`, `DF̄`, `J`, `rangemin`, `rangemax`
+
+Metadata and container accessors return the corresponding stored values (`NamedTuple`, `Int`, `SVector{3, Bool}`, or field objects): `functions`, `parameters`, `coordinates`, `orientation`, `periodic`, `equilibrium`, `perturbation`.
 
 ### Plotting
 
