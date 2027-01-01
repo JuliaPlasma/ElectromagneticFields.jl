@@ -17,7 +17,8 @@ A field is described by very little: the covariant components of its vector pote
 electrostatic potential where there is one, and the chart it is written in. Everything a
 simulation actually needs — the magnetic field, its magnitude, the unit vector along it, an
 orthonormal frame adapted to it, the electric field, the metric, and the derivatives of all of
-these — is derived from that symbolically and compiled.
+these — is derived from that symbolically and compiled. A field whose chart is given by its map alone
+is evaluated with automatic differentiation in place of the symbolic derivation.
 
 ```@example index
 using ElectromagneticFields
@@ -48,6 +49,7 @@ Where to go from here:
 - Antoine J. Cerfon, Jeffrey P. Freidberg. "One size fits all" analytic solutions to the Grad–Shafranov equation. [Physics of Plasmas 17, 032502, 2010](https://doi.org/10.1063/1.3328818).
 - Opal Issan, Jonathan Citrin, Matt Landreman, Brendan Tracey. Analytic non-axisymmetric 3D MHD equilibria without stellarator symmetry. [arXiv:2610.07304, 2026](https://arxiv.org/abs/2610.07304).
 - Matt Landreman. Analytic toroidal 3D MHD equilibria and steady Euler flows with invariant surfaces. [arXiv:2609.26742, 2026](https://arxiv.org/abs/2609.26742).
+- Omar E. López. Exact nonsymmetric vacuum magnetic field with nested toroidal flux surfaces and nonzero rotational transform. [arXiv:2610.29921, 2026](https://arxiv.org/abs/2610.29921).
 - Patrick J. McCarthy. Analytical solutions to the Grad–Shafranov equation for tokamak equilibrium with dissimilar source functions. [Physics of Plasmas 6, 3554, 1999](https://doi.org/10.1063/1.873630).
 - Yanyan Shi, Yajuan Sun, Yulei Wang, Jian Liu, Study of adaptive symplectic methods for simulating charged particle dynamics, [Journal of Computational Dynamics 6, 429-448, 2019](http://dx.doi.org/10.3934/jcd.2019022).
 

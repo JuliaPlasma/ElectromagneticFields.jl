@@ -4,7 +4,8 @@ Every equilibrium in this package is defined by two inputs: the three covariant 
 magnetic vector potential ``A_i`` and, where there is one, the electrostatic potential
 ``\varphi``. Everything else — the magnetic field, its magnitude, the unit vector along
 it, the perpendicular frame, the electric field, and the derivatives of all of these — is derived
-from them symbolically at code generation time.
+from them symbolically at code generation time, or for a [`MappedEquilibrium`](@ref) by automatic
+differentiation at each evaluation.
 
 This page describes what is derived and how, and what the generated functions are called. The three
 coordinate representations that keep appearing below — covariant, contravariant and physical — are
@@ -153,7 +154,8 @@ The basis vector is chosen once, when the field is generated: it is ``∂_1``, u
 shows ``∂_1 × b`` to be zero, then ``∂_2``, then ``∂_3``. The choice is not made again at each
 point. So the frame is undefined wherever `b` is parallel to the chosen basis vector. Off that
 set it is as smooth as `b`, and on a path through the set `a` and `c` reverse direction. Where
-the cross product rounds to exactly zero, `a` and `c` are `NaN`.
+the cross product rounds to exactly zero, `a` and `c` are `NaN`. A [`MappedEquilibrium`](@ref) has no
+trace: there ``∂_2`` takes the place of ``∂_1`` at each point where ``∂_1 × b`` is exactly zero.
 
 No other choice of basis vector removes this in a cartesian chart when `b` takes every direction,
 as it does in the dipole field: `b` is then parallel to each basis vector somewhere. For

@@ -4,7 +4,9 @@ An equilibrium object carries nothing but the parameters of a field. It cannot b
 it is not meant to be: the quantities a simulation needs are the magnetic field, the frame along
 it and a tower of derivatives, none of which the equilibrium states. They are *derived* from it,
 symbolically, and compiled. This page describes how, what that costs, and what to do when the
-result is not what was expected.
+result is not what was expected. An equilibrium whose chart is given by its map alone takes another
+way, without symbolic expressions and without generated code, which
+[Charts Given by Their Map](@ref) describes.
 
 
 ## What the Equilibrium Supplies
@@ -176,7 +178,7 @@ it ships. Two things combine:
 * the generated functions of a type already built are **cached**, keyed by what actually
   determines them — the equilibrium and perturbation types, the parameter names and shapes, `cse`
   and `cache_module` — but not by the parameter values, which the code does not contain;
-* a `PrecompileTools` workload **builds every shipped equilibrium and traces a field of it** during
+* a `PrecompileTools` workload **builds a field of every shipped equilibrium and evaluates it** during
   precompilation, so the constructors, the compiled specializations and the cache itself all land
   in the package image.
 
@@ -195,7 +197,8 @@ at the price of this package's own precompilation, 1.4 s → 20 s, paid once per
 are for a workload without the two
 [exact three-dimensional equilibria](analytic/exact_3d.md). Their expressions are much longer: with
 them the precompilation takes about twice as long and the package image grows from 52 MiB to 73 MiB,
-while the time for a fresh session to build all fields stays the same.
+while the time for a fresh session to build all fields stays the same. The figures also leave out
+[`CubicVacuumEquilibrium`](@ref), which has no trace.
 
 The workload names every shipped Solov'ev *preset*, not one per type. Those seven span three types,
 so a field is a cache hit for all but the first of each — but a preset is its own function and has
@@ -319,6 +322,109 @@ A perturbation is defined the same way, subtyping `AnalyticPerturbation` (or
 must live on the same chart as the equilibrium it perturbs, and the generator asserts that the two
 agree on `J` and `g`. The two are added together symbolically before any code is generated, so
 `FieldFunctions(equ, pert)` is a field like any other and costs nothing extra to evaluate.
+
+
+## Charts Given by Their Map
+
+Some charts have a map to cartesian coordinates in closed form and no such inverse, and some maps are
+so long that the symbolic trace takes very long. A subtype of [`MappedEquilibrium`](@ref) needs neither
+the inverse nor the trace. It defines
+
+| method | meaning | default |
+|:--|:--|:--|
+| `x¹`, `x²`, `x³` | the map to cartesian coordinates | none, must be defined |
+| `A₁`, `A₂`, `A₃` | covariant components of the vector potential | none, must be defined |
+| `periodic` | which coordinates have the period ``2 \pi`` | none, must be defined |
+| `φ` | electrostatic potential | `0` |
+| `orientation` | `+1` or `-1`, the sign of ``\det DF`` | `+1` |
+| `minx¹` … `maxx³` | bounds of the coordinate domain | ``\pm\infty`` |
+| `get_functions` | coordinate helpers to expose as `coordinates(field)` | none |
+| `flux_label`, `boundary_label`, `magnetic_axis`, `flux_surface` | the [Flux Functions](@ref), for the inverse map | none |
+
+The metric and `J` come from the map, so there is nothing to keep consistent with it but the
+orientation. This is a tokamak-like field in a chart whose cross-section is a bent ``(X, Y)`` plane:
+
+```@example generation
+import ElectromagneticFields: x¹, x², x³, periodic, orientation, flux_label, boundary_label,
+                              magnetic_axis, flux_surface
+using StaticArrays
+
+struct MyTorus{T <: Real} <: MappedEquilibrium
+    R₀::T
+    δ::T
+end
+
+radius(ξ, equ::MyTorus) = equ.R₀ + ξ[1] + equ.δ * ξ[2]^2
+
+x¹(ξ::AbstractVector, equ::MyTorus) = radius(ξ, equ) * cos(ξ[3])
+x²(ξ::AbstractVector, equ::MyTorus) = radius(ξ, equ) * sin(ξ[3])
+x³(ξ::AbstractVector, equ::MyTorus) = ξ[2] + equ.δ * ξ[1]^2
+
+A₁(ξ::AbstractVector, ::MyTorus) = zero(eltype(ξ))
+A₂(ξ::AbstractVector, ::MyTorus) = ξ[1]
+A₃(ξ::AbstractVector, ::MyTorus) = -(ξ[1]^2 + ξ[2]^2) / 2
+
+periodic(::MyTorus) = SVector(false, false, true)
+orientation(::MyTorus) = -1
+
+torus = FieldFunctions(MyTorus(3.0, 0.2))
+B♮(torus, 0.0, [0.1, 0.3, 0.2])
+```
+
+Every quantity in the tables of [Interface](interface.md) exists for such a field, with the same names,
+index conventions, signs and element types. The accessors are type-stable, and all but `from_cartesian`
+are allocation-free. The differences are these:
+
+| | symbolic generator | chart given by its map |
+|:--|:--|:--|
+| inverse map | defined by the equilibrium | found numerically |
+| metric and `J` | defined by the equilibrium | computed from the map |
+| derivatives | symbolic, once, before the code is compiled | nested dual numbers of [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl), at every evaluation |
+| cost of a new type | a trace and the compilation of the generated code | the compilation of the methods for dual numbers |
+| cost of an evaluation | subexpressions are shared within a quantity | the map and its derivatives are computed again for each quantity and each order |
+| coordinates in the methods | symbolic variables, so no branch on a value | numbers, so a branch is allowed |
+| basis vector of the perpendicular frame | chosen once per type, in the trace | chosen at each point: ``\partial_1``, or ``\partial_2`` where ``b`` is parallel to ``\partial_1`` |
+| perturbation | added before the code is generated | throws an `ArgumentError` |
+| keywords `cse`, `cache`, `cache_module` | as described above | without effect, because there is no generated code |
+
+The methods are called with dual numbers, so they must accept any real number type. At a point where a
+branch has a kink, the derivatives are those of the branch that was taken.
+
+### The Inverse Map
+
+[`from_cartesian`](@ref) solves ``\mathbf{x}(\xi) = \mathbf{x}`` with Newton's method. The equations can
+have several solutions, or none, so it needs a region where the map is one-to-one and its derivative is
+regular. A polar angle about the magnetic axis does not meet this condition. The flux functions give the
+region: it ends at the surface with the label `boundary_label(equ)`. The steps are:
+
+1. The map is evaluated on a grid of points on the magnetic axis and on the boundary. The iteration
+   starts from the nearest point of the axis, and where it fails, from the nearest point of the boundary.
+2. A step is halved until the residual falls. No trial point has a label above four times that of the
+   boundary, counted from the label of the axis, so the formulas of the map must hold up to there.
+3. A solution is accepted when its residual is of the order of the rounding error and its label is not
+   above that of the boundary. A label above it by rounding is accepted.
+4. A coordinate with the period ``2 \pi`` is reduced to ``[0, 2\pi)``.
+
+It throws an `ArgumentError`
+
+* for a point outside the boundary,
+* for a point with a component that is not finite, and
+* for an equilibrium without one of the four flux functions, as `MyTorus` above.
+
+With the flux functions the inverse exists. Here the surfaces are ``X^2 + Y^2 = \psi``, and the boundary
+is the one with the label 1/4:
+
+```@example generation
+flux_label(ξ::AbstractVector, ::MyTorus) = ξ[1]^2 + ξ[2]^2
+boundary_label(equ::MyTorus) = one(equ.R₀) / 4
+flux_surface(ψ::Real, θ::Real, ζ::Real, ::MyTorus) = [sqrt(ψ) * cos(θ), sqrt(ψ) * sin(θ), ζ]
+magnetic_axis(ζ::Real, equ::MyTorus) = flux_surface(zero(ζ), zero(ζ), ζ, equ)
+
+x = to_cartesian(torus, 0.0, [0.1, 0.3, 0.2])
+inverse = from_cartesian(torus, 0.0, x)
+@assert inverse ≈ [0.1, 0.3, 0.2] # hide
+inverse
+```
 
 
 ## When It Goes Wrong
