@@ -110,40 +110,157 @@ nothing # hide
 
 ![Plasma boundary of the ITER equilibrium in three dimensions](solovev_surface.png)
 
-**The field is in force balance with a pressure for ``\alpha = 0`` only.** The covariant toroidal
-component of ``\mathbf{B}`` is the constant ``F_0 = B_0`` here, so the field is the sum of the vacuum
-toroidal field ``F_0 \nabla \phi`` and the poloidal field ``\nabla \psi \times \nabla \phi``. Only the
-toroidal current is left, and with the major radius ``R = R_0 x``
+### Toroidal Field and Pressure
+
+**The field is an MHD equilibrium for every ``\alpha``.** An axisymmetric field whose toroidal part
+depends on the flux surface alone is
 ```math
-(\nabla \times \mathbf{B}) \times \mathbf{B} = - \frac{\Delta^{*} \psi}{R^2} \, \nabla \psi ,
+\mathbf{B} = F(\psi) \, \nabla \phi + \nabla \psi \times \nabla \phi ,
+```
+where ``F`` is the covariant toroidal component. Its current has a toroidal part from ``\psi`` and a
+poloidal part ``F'(\psi) \, \nabla \psi \times \nabla \phi`` from ``F``. With the major radius
+``R = R_0 x`` the magnetic force is
+```math
+(\nabla \times \mathbf{B}) \times \mathbf{B}
+= - \frac{1}{R^2} \left( \Delta^{*} \psi + F F' \right) \nabla \psi ,
 \qquad
 \Delta^{*} = R^2 \, \nabla \cdot \left( \frac{1}{R^2} \nabla \right) .
 ```
-The flux function satisfies the Grad-Shafranov equation in the form
+It balances a pressure ``p (\psi)``, in units with ``\mu_0 = 1``, if the Grad-Shafranov equation holds,
+```math
+\Delta^{*} \psi = - R^2 \, p'(\psi) - F F' (\psi) .
+```
+The flux function of this page satisfies
 ```math
 x \, \frac{\partial}{\partial x} \left( \frac{1}{x} \frac{\partial \psi}{\partial x} \right)
 + \frac{\partial^2 \psi}{\partial y^2} = (1 - \alpha) \, x^2 + \alpha ,
 ```
-whose left-hand side is ``R_0^2 \, \Delta^{*} \psi``. Hence
+whose left-hand side is ``R_0^2 \, \Delta^{*} \psi``. The two right-hand sides agree at every ``x`` on a
+flux surface if the terms with ``x^2`` agree, and the terms without ``x``:
 ```math
-(\nabla \times \mathbf{B}) \times \mathbf{B}
-= - \frac{1}{R_0^4} \left( (1 - \alpha) + \frac{\alpha}{x^2} \right) \nabla \psi .
+p' = - \frac{1 - \alpha}{R_0^4} ,
+\qquad
+F F' = - \frac{\alpha}{R_0^2} .
 ```
-The right-hand side is the gradient of a pressure if the factor is a function of ``\psi``. For
-``\alpha = 0`` it is a constant, and the pressure that vanishes on the boundary is
-``p = - \psi / R_0^4``, in units with ``\mu_0 = 1``. For ``\alpha \neq 0`` the factor varies with
-``x`` on a flux surface, and no pressure balances this field. The term with ``\alpha`` belongs to a
-toroidal field that varies from surface to surface, ``F^2 = F_0^2 - 2 \alpha \psi / R_0^2``, which the
-vector potential above does not contain.
+Both are constants, so the integration is immediate. The pressure vanishes on the boundary ``\psi = 0``,
+and ``B_0`` is the value of ``F`` there:
+```math
+p = - \frac{1 - \alpha}{R_0^4} \, \psi ,
+\qquad
+F^2 = B_0^2 - \frac{2 \alpha}{R_0^2} \, \psi .
+```
+``F`` has the sign of ``B_0``. For ``B_0 = 0`` it has the sign of the stored zero, so it is positive for
+`0.0` and negative for `-0.0`.
 
-So [`pressure`](@ref) throws an `ArgumentError` for ``\alpha \neq 0``. Of the named configurations
-`SolovevEquilibriumFRC` and `SolovevDoubleXpointEquilibriumNSTX` have ``\alpha = 0``:
+``\psi`` is negative inside the plasma. So for ``\alpha > 0`` the toroidal field is larger there than
+the vacuum field of the same ``B_0``, and for ``\alpha < 0`` it is smaller. For ``\alpha = 0`` it is the
+vacuum field, and the pressure balances the poloidal field alone. For ``\alpha = 1`` the pressure is zero
+everywhere, and the field is force-free. `SolovevEquilibriumNSTX` is of this kind, and
+`SolovevEquilibriumFRC` and `SolovevDoubleXpointEquilibriumNSTX` have ``\alpha = 0``. The pressure and
+the toroidal field on the axis of the three smooth configurations are:
 
 ```@example solovev
-equ = SolovevEquilibriumFRC()
-
-pressure(magnetic_axis(0, equ), equ)
+map((SolovevEquilibriumITER(), SolovevEquilibriumNSTX(), SolovevEquilibriumFRC())) do equ
+    axis = magnetic_axis(0, equ)
+    (α = equ.α, p = pressure(axis, equ), F = B♭(FieldFunctions(equ), 0, axis)[3], B₀ = equ.B₀)
+end
 ```
+
+**Force balance, checked.** With the covariant components of ``\mathbf{B}`` and their derivatives the
+force follows without the metric. The difference to the pressure gradient is of the order of the
+rounding:
+
+```@example solovev
+using LinearAlgebra
+
+equ = SolovevEquilibriumITER()
+field = FieldFunctions(equ)
+ξ = [1.1, 0.2, 0.3]
+
+D = DB♭(field, 0, ξ)
+curl = [D[3,2] - D[2,3], D[1,3] - D[3,1], D[2,1] - D[1,2]]
+force = cross(curl, B♯(field, 0, ξ))
+∇p = -(1 - equ.α) / equ.R₀^4 * DA♭(field, 0, ξ)[3, :] # ψ is the third component of A
+
+norm(force - ∇p) / (norm(curl) * norm(B♯(field, 0, ξ)))
+```
+
+**Where ``F^2 < 0``.** The formula has no real value where
+```math
+\alpha \, \psi > \tfrac{1}{2} \, B_0^2 R_0^2 .
+```
+The toroidal field is `NaN` there, and so is every quantity that contains it. For ``\alpha > 0`` this
+region lies outside the plasma, where ``\psi`` is large enough. For ``\alpha < 0`` it lies inside, about
+the magnetic axis, if ``B_0`` is too small for the chosen ``\alpha``. The constructors do not check this.
+None of the named configurations has such a region inside the plasma. `SolovevEquilibriumNSTX` has one
+outside:
+
+```@example solovev
+B♭(FieldFunctions(SolovevEquilibriumNSTX()), 0, [1.9, 0.3, 0.0])
+```
+
+For ``B_0 = 0`` and ``\alpha \neq 0``, ``F`` is zero on the boundary and its derivative is infinite
+there.
+
+
+### Vector Potential
+
+The chart is left-handed, so the covariant toroidal field is
+```math
+F = \frac{x}{R_0} \left( \frac{\partial A_1}{\partial y} - \frac{\partial A_2}{\partial x} \right) .
+```
+The component ``A_2 = - \tfrac{1}{2} B_0 R_0 \ln x`` gives one half of the field ``B_0``. Then ``A_1`` has
+to satisfy
+```math
+\frac{\partial A_1}{\partial y} = \frac{B_0 R_0}{2 x} + \frac{R_0}{x} \left( F(\psi) - B_0 \right) ,
+```
+and with ``A_1 = 0`` on the midplane
+```math
+A_1 (x, y) = \frac{B_0 R_0}{2} \, \frac{y}{x}
++ \frac{R_0}{x} \int_0^y \left( F (\psi (x, s)) - B_0 \right) ds .
+```
+
+**``A_1`` is an integral** because ``F`` is the root of a function of ``y`` that contains powers of ``y``
+up to the sixth, and such a root has no antiderivative in elementary functions in general. For
+``\alpha = 0`` the integrand is zero. The path goes from the midplane to the point along ``y``. Another
+path, or another split of the field between ``A_1`` and ``A_2``, changes ``\mathbf{A}`` by a gradient. The
+formula needs ``F`` on the whole path, so ``A_1`` is `NaN` where the path crosses a region with
+``F^2 < 0``, also if the magnetic field at the point itself has a value.
+
+**Quadrature.** A Gauss-Legendre rule with 32 nodes ``t_i`` and weights ``w_i`` on ``[0, 1]`` gives
+```math
+\int_0^y f (x, s) \, ds \approx y \sum_{i=1}^{32} w_i \, f (x, t_i \, y) .
+```
+Its error falls geometrically with the number of nodes as long as ``F^2`` has no zero near the path. On
+the boundary of `SolovevEquilibriumNSTX`, the named configuration with the largest error, 12 nodes leave
+an error of about ``10^{-8}`` and 20 nodes one of about ``10^{-12}``. With 32 nodes only the rounding is
+left. The nodes have double precision, so this is also the accuracy for parameters in `BigFloat`.
+
+**What the quadrature affects.** The rules for the derivatives are
+```math
+\frac{\partial^k}{\partial x^k} \int_0^y f \, ds = \int_0^y \frac{\partial^k f}{\partial x^k} \, ds ,
+\qquad
+\frac{\partial}{\partial y} \int_0^y \frac{\partial^k f}{\partial x^k} \, ds
+= \frac{\partial^k f}{\partial x^k} (x, y) .
+```
+The first one uses the same nodes, and the second one no quadrature. So these quantities contain the
+quadrature, and no others do:
+
+- ``A_1`` in `A♭` and `A♯`,
+- ``\partial_x A_1`` in `DA♭`,
+- ``\partial_x^2 A_1`` in `DDA♭`.
+
+The magnetic field contains ``A_1`` only through ``\partial_y A_1``. So ``\mathbf{B}``, its unit vectors
+and all their derivatives have the accuracy of the number type, in `BigFloat` too. The quadrature
+evaluates ``\psi`` 32 times, so for ``\alpha \neq 0`` the potential takes some microseconds where the
+magnetic field takes some tens of nanoseconds.
+
+| statement | status |
+|:--|:--|
+| ``F (\psi)``, ``p (\psi)``, ``A_1`` and the rules for its derivatives | derived above |
+| force balance of all named configurations | measured in the test suite, to ``10^{-12}`` of the terms |
+| accuracy of ``A_1`` with 32 nodes | measured in the test suite for the named configurations, against a finer rule |
+| ``F^2 > 0`` in the plasma | assumed; the code does not check it |
 
 
 ## Magnetic Axis and Flux Surfaces

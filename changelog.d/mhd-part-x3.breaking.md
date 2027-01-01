@@ -1,0 +1,18 @@
+- **The Solov'ev equilibria with `α ≠ 0` have another toroidal field, which balances their pressure.**
+  The covariant toroidal field of `SolovevEquilibrium`, `SolovevXpointEquilibrium` and
+  `SolovevDoubleXpointEquilibrium` is `F(ψ) = ±√(B₀² - 2αψ/R₀²)` with the sign of `B₀`. It was the
+  constant `B₀`, with which the field is in force balance for `α = 0` only. So `(∇ × B) × B = ∇p` holds
+  with the pressure `p = -(1 - α) ψ / R₀⁴` for every `α`, and `B₀` is the covariant toroidal field at
+  the plasma boundary.
+  - Changed presets: `SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevXpointEquilibriumITER`
+    and `SolovevXpointEquilibriumNSTX`. For ITER the toroidal field changes by less than `10⁻⁵` of its
+    value in the plasma. For `SolovevEquilibriumNSTX` it rises from 0.3 to 0.825 on the magnetic axis.
+  - Unchanged: `SolovevEquilibriumFRC` and `SolovevDoubleXpointEquilibriumNSTX`, which have `α = 0`, the
+    poloidal field and the flux function of every preset, and `SolovevSymmetricEquilibrium`.
+  - The component `A₁` of the vector potential contains an integral over `F`, which a quadrature with 32
+    nodes evaluates. For `α ≠ 0`, `A♭` takes about 2 µs instead of 0.02 µs, `DA♭` about 5 µs and `DDA♭`
+    about 10 µs. The magnetic field and its derivatives contain no quadrature.
+  - The toroidal field is `NaN` where `2αψ > B₀²R₀²`. For the presets this happens outside the plasma
+    only.
+  - `pressure` throws no error for `α ≠ 0`.
+  - QuadratureRules is a new dependency.
