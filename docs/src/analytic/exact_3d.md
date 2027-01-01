@@ -481,7 +481,7 @@ and with 64 points for ``\zeta`` miss every peak of the toroidal integrand. They
 | ``\iota`` and its sign | measured on traced field lines in the test suite | |
 | geometric convergence of the two integrals, and the strips | proved above | none |
 | the factor 4 in the error of the integrals | measured | none |
-| two labels ``(\psi, \theta, \zeta)`` never give one point of the first field | assumed here; the inverse map is in arXiv:2609.26742 | |
+| different ``(\psi, \theta, \zeta)`` with ``\psi > 0`` and both angles in ``[0, 2\pi)`` give different points of the first field | assumed here; the inverse map is in arXiv:2609.26742 | |
 
 The theory note is the LaTeX note with the derivations for the equilibrium codes that use these
 fields as reference solutions. It is not public.
