@@ -160,9 +160,9 @@ length. Next to the minimum ``x_0``
 \psi (x, 0) = \psi (x_0, 0) + \tfrac{1}{2} \, \partial_x^2 \psi (x_0, 0) \, (x - x_0)^2 + \dots ,
 ```
 so values of ``\psi`` with the relative rounding ``\varepsilon`` determine ``x_0`` only to the order of
-``\sqrt{\varepsilon}``. The search stops when the length of the interval is
-about ``\sqrt{\varepsilon}``, which is of the order of ``10^{-8}`` in double precision. The error of the label of the
-axis is the square of that, of the order of ``\varepsilon``.
+``\sqrt{\varepsilon}``. The search stops when the length of the interval is about
+``\sqrt{\varepsilon}``, which is of the order of ``10^{-8}`` in double precision. The error of the
+label of the axis is of the order of the square of that, ``\varepsilon``.
 
 **Flux surface.** The point with the angle ``\theta`` is the first one on the ray
 ```math

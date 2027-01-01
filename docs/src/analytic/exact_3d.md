@@ -133,9 +133,9 @@ cut and the field is `NaN`. No flux surface meets that segment.
 [`rotational_transform`](@ref) evaluates two integrals with the trapezoidal rule, which converges
 geometrically. Where the rule needs ``2^{20}`` points or more, the function throws an error. This
 happens next to the label ``1/2``, where the integrands are too close to a singularity; for the default
-parameters in double precision it is within about ``2.5 \cdot 10^{-9}`` of it. For ``\epsilon = 0`` it
-also happens next to the label ``\frac{1}{2} \sin^2 S`` for ``S < \pi/2``, and for every label where
-``\epsilon`` is very large; in double precision the integrals converge for
+parameters in double precision it is within about ``2.5 \cdot 10^{-9}`` of it. It also happens next to
+the label ``\frac{1}{2} \sin^2 S`` for ``\epsilon = 0`` and ``S < \pi/2``, and at every label for a
+very large ``\epsilon``; in double precision the integrals converge for
 ``\epsilon = 3 \cdot 10^4`` and not for ``10^5`` at the labels up to ``0.3``. ``\iota`` decreases like
 ``e^{-|\tau_1|}`` for a large ``|\tau_1|``, and the function throws an error where it underflows to 0,
 as for ``\tau_1 = 10^3``. The function ``\sinh`` in the toroidal integrand overflows above an argument

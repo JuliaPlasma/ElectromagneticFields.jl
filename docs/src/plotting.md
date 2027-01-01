@@ -127,10 +127,11 @@ nothing # hide
 The boundary of `SolovevEquilibriumFRC` is not a closed surface, so the default `labels` throw an
 `ArgumentError` for it. [Magnetic Axis and Flux Surfaces](@ref) gives a label that draws.
 
-The field line in the picture closes on itself after two poloidal turns. CairoMakie draws one object over the other
-and not by their distance from the camera, so **it draws a field line also where a surface hides it**.
-For the same reason a cross-section can show through the surface in front of it when `azimuth` or
-`elevation` turns the camera away from the cut. GLMakie, which has a depth buffer, has neither limit.
+The field line in the picture closes on itself after two poloidal turns. CairoMakie draws the objects
+in the order of their creation and not by their distance from the camera, so **it draws a field line
+also where a surface hides it**. For the same reason a cross-section can show through the surface in
+front of it when `azimuth` or `elevation` turns the camera away from the cut. GLMakie, which has a
+depth buffer, has neither limit.
 
 Like its counterpart for contours, `plot_flux_surfaces!` draws into an existing figure:
 
