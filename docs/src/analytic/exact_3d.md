@@ -125,8 +125,8 @@ segment ``x = 0``, ``|y| \le \sqrt{\epsilon}``, where the square root of the for
 cut and the field is `NaN`. No flux surface meets that segment.
 
 [`rotational_transform`](@ref) evaluates two integrals with the trapezoidal rule, which converges
-geometrically. Within about ``10^{-9}`` of the label ``1/2`` the integrands are too close to a
-singularity, and the function throws an error.
+geometrically. Next to the label ``1/2`` the integrands are too close to a singularity, and the
+function throws an error; for the default parameters this happens within about ``10^{-8}`` of it.
 
 
 ## The Rotational Transform and its Sign
@@ -417,8 +417,10 @@ which for ``\epsilon = 0`` is ``2 S / \cosh \tau_1``:
 Both integrands are periodic and analytic in a strip about the real axis, so the error of the
 trapezoidal rule with ``n`` points is ``O(r^n)`` with an ``r < 1``. Twice the points square the error.
 The code doubles ``n`` until ``\iota`` changes by less than ``\varepsilon^{3/4}``, relative, with the
-unit ``\varepsilon`` of the number type. The strip shrinks with ``\sqrt{1 - k^2}``, and this is where
-the method fails: next to ``\psi = 1/2`` the code stops at ``n = 2^{20}`` with an error.
+unit ``\varepsilon`` of the number type. The strip shrinks with ``\sqrt{1 - k^2}``, so the integrands
+get narrow peaks next to ``\psi = 1/2``. There ``n`` grows, and the rounding of the angle moves the
+values on the peaks. Where the change does not fall below the limit up to ``n = 2^{20}``, the code
+throws an error.
 
 
 ## What is Proved, Measured and Assumed

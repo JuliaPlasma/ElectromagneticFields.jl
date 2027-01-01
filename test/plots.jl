@@ -199,6 +199,7 @@ end
     plasma = Makie.to_colormap(:plasma)
     @test Makie.to_colormap(surfaces(draw(; colormap = :plasma))[1].colormap[]) == plasma
     @test draw(; title = "a title").title[] == "a title"
+    @test draw().ztickformat[]([-0.2, 0.0, 0.2]) == ["", "0", ""]
 
     # the camera looks at the middle of the cut, unless the caller says otherwise
     x = magnetic_axis(5π / 4, equ)
