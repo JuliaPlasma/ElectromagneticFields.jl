@@ -35,6 +35,7 @@ throws an `ArgumentError`.
 inside the boundary. It throws an `ArgumentError` for every other point and for an equilibrium without
 the flux functions. It needs a map that is one-to-one with a regular derivative on this region, and
 formulas that hold up to four times the flux label of the boundary, counted from the one of the axis.
+For a point of ForwardDiff's dual numbers it gives the derivatives of the inverse map too.
 """
 abstract type MappedEquilibrium <: AnalyticEquilibrium end
 
@@ -230,6 +231,9 @@ function _inverse_map(equ, x::SVector{3, T}) where {T}
     distance(ξ) = norm(_map(equ, ξ) - x)
     # the size of the numbers in the map, which sets its rounding error
     scale = norm(x) + maximum(ξ -> norm(_map(equ, ξ)), boundary)
+    outside = ArgumentError("the point $x is not inside the boundary of $(typeof(equ))")
+    # the norm of a finite point can overflow, and then no residual says that a solution is right
+    isfinite(scale) || throw(outside)
 
     for start in (argmin(distance, axis), argmin(distance, boundary))
         ξ, residual = _newton(equ, x, start, label, 8 * eps(T) * scale)
@@ -240,25 +244,35 @@ function _inverse_map(equ, x::SVector{3, T}) where {T}
                 i -> per[i] ? _periodic_coordinate(ξ[i]) : ξ[i], Val(3)))
         end
     end
-    throw(ArgumentError("the point $x is not inside the boundary of $(typeof(equ))"))
+    throw(outside)
+end
+
+# The solution at the value of a dual number, with the derivative of the inverse function. The
+# iteration itself gives no derivative, because its start and its stop depend on the value alone.
+function _inverse_map(equ, x::SVector{3, <:ForwardDiff.Dual})
+    value = ForwardDiff.value.(x)
+    ξ = _inverse_map(equ, value)
+    ξ + _tangent(equ, ξ) \ (x - value)
 end
 
 # Newton's method for `_map(equ, ξ) = x`, with a step that is halved until the residual falls. The
-# trial points stay where the label is at most 4, so the formulas of the map hold for them.
+# trial points stay where the label is at most 4, so the formulas of the map hold for them. The
+# residual falls by about `fraction * residual`, which is a rounding error for a fraction below
+# `eps(T)`, so the halving ends there.
 function _newton(equ, x::SVector{3, T}, ξ, label, tolerance) where {T}
     residual = norm(_map(equ, ξ) - x)
     for _ in 1:100
         residual ≤ tolerance && break
         step = SVector{3, T}(_tangent(equ, ξ) \ (_map(equ, ξ) - x))
         previous = residual
-        for k in 0:10
-            trial = ξ - step / 2^k
-            label(trial) ≤ 4 || continue
-            d = norm(_map(equ, trial) - x)
-            if d < residual
-                ξ, residual = trial, d
-                break
+        fraction = one(T)
+        while residual == previous && fraction ≥ eps(T)
+            trial = ξ - fraction * step
+            if label(trial) ≤ 4
+                d = norm(_map(equ, trial) - x)
+                d < residual && ((ξ, residual) = (trial, d))
             end
+            fraction /= 2
         end
         residual < previous || break
     end

@@ -383,7 +383,7 @@ are allocation-free. The differences are these:
 | cost of a new type | a trace and the compilation of the generated code | the compilation of the methods for dual numbers |
 | cost of an evaluation | subexpressions are shared within a quantity | the map and its derivatives are computed again for each quantity and each order |
 | coordinates in the methods | symbolic variables, so no branch on a value | numbers, so a branch is allowed |
-| basis vector of the perpendicular frame | chosen once per type, in the trace | chosen at each point: ``\partial_1``, or ``\partial_2`` where ``b`` is parallel to ``\partial_1`` |
+| basis vector of the perpendicular frame | chosen once per type, in the trace | chosen at each point: ``\partial_1``, or ``\partial_2`` where the computed ``\partial_1 \times b`` is exactly zero. Where ``b`` is parallel to ``\partial_1`` only up to rounding, the frame has an arbitrary direction about ``b`` |
 | perturbation | added before the code is generated | throws an `ArgumentError` |
 | keywords `cse`, `cache`, `cache_module` | as described above | without effect, because there is no generated code |
 
@@ -399,11 +399,15 @@ region: it ends at the surface with the label `boundary_label(equ)`. The steps a
 
 1. The map is evaluated on a grid of points on the magnetic axis and on the boundary. The iteration
    starts from the nearest point of the axis, and where it fails, from the nearest point of the boundary.
-2. A step is halved until the residual falls. No trial point has a label above four times that of the
-   boundary, counted from the label of the axis, so the formulas of the map must hold up to there.
+2. A step is halved until the residual falls. The iteration ends where no fraction of the step down to
+   the machine epsilon does that. No trial point has a label above four times that of the boundary,
+   counted from the label of the axis, so the formulas of the map must hold up to there.
 3. A solution is accepted when its residual is of the order of the rounding error and its label is not
    above that of the boundary. A label above it by rounding is accepted.
 4. A coordinate with the period ``2 \pi`` is reduced to ``[0, 2\pi)``.
+
+For a point of ForwardDiff's dual numbers the iteration runs on the values alone. The derivative of the
+solution is ``DF^{-1}`` at that solution, by the inverse function theorem.
 
 It throws an `ArgumentError`
 

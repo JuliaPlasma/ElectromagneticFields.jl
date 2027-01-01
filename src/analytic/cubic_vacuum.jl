@@ -42,7 +42,8 @@ Parameters:
 The chart is right-handed and ``φ`` has the period ``2π``. The paper shows that the map is one-to-one
 inside the boundary, and [`from_cartesian`](@ref) inverts it there. The formulas hold beyond the
 boundary, where the map is not one-to-one everywhere. They throw a `DomainError` for ``λ < 0`` and are
-singular at ``λ = 0``.
+singular at ``λ = 0`` and where ``ζ`` is a double root of the cubic
+``\mathbf{N} (ζ) \cdot \mathbf{x} = H (ζ)``.
 """
 struct CubicVacuumEquilibrium{T <: Real} <: MappedEquilibrium
     name::String

@@ -197,8 +197,10 @@ end
         hole = sum(outside(0, 0, 2π * i / 90) for i in 1:90) / 90
 
         @test !refused(outside(0.999, 0.0, 0.3))    # control
+        # the norm of the last point overflows
         for x in (outside(1.001, 0.0, 0.3), outside(1.5, 0.0, 2.0), hole, [50, 0, 0],
-            [1E6, 1E6, 0], [NaN, 0, 0], [0, 0, Inf], [-Inf, 0, 0], fill(floatmax(T) / 2, 3))
+            [1E6, 1E6, 0], [NaN, 0, 0], [0, 0, Inf], [-Inf, 0, 0], fill(floatmax(T) / 2, 3),
+            fill(floatmax(T), 3))
             @test refused(x)
             @test_throws r"^ArgumentError: the point .* is not " from_cartesian(T.(x), equ)
         end

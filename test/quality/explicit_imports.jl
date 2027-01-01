@@ -4,10 +4,12 @@ using Test
 
 # Each name in an ignore tuple carries its owner in a comment.
 const NON_PUBLIC_QUALIFIED = (
+    :Dual,  # ForwardDiff
     :gradient,  # ForwardDiff
     :jacobian,  # ForwardDiff
     :log,  # NaNMath
-    :sqrt  # NaNMath
+    :sqrt,  # NaNMath
+    :value  # ForwardDiff
 )
 const MAKIE_EXT_NON_PUBLIC_IMPORTS = (
     :A₁,  # ElectromagneticFields

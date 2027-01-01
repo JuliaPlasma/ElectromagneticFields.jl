@@ -4,7 +4,7 @@ using Random
 using StaticArrays
 using Test
 
-using ElectromagneticFields: FIELD_FUNCTION_NAMES
+using ElectromagneticFields: FIELD_FUNCTION_NAMES, ForwardDiff
 
 include("../helpers/allocations.jl")
 
@@ -86,6 +86,30 @@ function flux_surface(ψ::Real, θ::Real, ζ::Real, ::Bent)
 end
 magnetic_axis(ζ::Real, ::Bent) = [0.0, 0.0, ζ]
 
+# A torus whose cross-section is stretched along u. The derivative f′(u) = u²(1 - u²)² + δ is positive,
+# so the map is one-to-one, but it is δ on the axis and on a part of the boundary.
+struct Flat <: MappedEquilibrium
+    name::String
+    δ::Float64
+end
+Flat(δ) = Flat("Flat", δ)
+
+radius(ξ, equ::Flat) = 20 + ξ[1]^3 / 3 - 2 * ξ[1]^5 / 5 + ξ[1]^7 / 7 + equ.δ * ξ[1]
+x¹(ξ::AbstractVector, equ::Flat) = radius(ξ, equ) * cos(ξ[3])
+x²(ξ::AbstractVector, equ::Flat) = radius(ξ, equ) * sin(ξ[3])
+x³(ξ::AbstractVector, ::Flat) = ξ[2]
+A₁(ξ::AbstractVector, ::Flat) = zero(ξ[1])
+A₂(ξ::AbstractVector, ::Flat) = ξ[1]
+A₃(ξ::AbstractVector, ::Flat) = zero(ξ[1])
+orientation(::Flat) = -1
+periodic(::Flat) = SVector(false, false, true)
+flux_label(ξ::AbstractVector, ::Flat) = ξ[1]^2 + ξ[2]^2
+boundary_label(::Flat) = 1.0
+function flux_surface(ψ::Real, θ::Real, ζ::Real, ::Flat)
+    [sqrt(ψ) * cos(θ), sqrt(ψ) * sin(θ), ζ]
+end
+magnetic_axis(ζ::Real, ::Flat) = [0.0, 0.0, ζ]
+
 # A chart that does not say which of its coordinates are periodic.
 struct Unanswered <: MappedEquilibrium
     name::String
@@ -96,7 +120,7 @@ end
 
 end
 
-using .MappedCharts: Along, Bent, Seen, Unanswered
+using .MappedCharts: Along, Bent, Flat, Seen, Unanswered
 
 @testset "$(rpad("Names", 60))" begin
     @test Base.isexported(ElectromagneticFields, :MappedEquilibrium)
@@ -220,6 +244,42 @@ end
             x = to_cartesian(field, 0.0, ξ)
             norm(from_cartesian(field, 0.0, x) - ξ) ≤ 1E-10
         end
+    end
+end
+
+# A full step is about 1/δ times the distance to the solution here, so it is halved many times.
+@testset "$(rpad("Inverse map: a nearly singular derivative", 60))" begin
+    for δ in (1.0, 1E-3, 1E-6, 1E-9, 1E-12)
+        field = FieldFunctions(Flat(δ))
+        for u in (-0.9, -0.6, -0.3, 0.1, 0.35, 0.5, 0.8), v in (-0.3, 0.0, 0.4)
+
+            ξ = SVector(u, v, 0.4)
+            @test from_cartesian(field, 0.0, to_cartesian(field, 0.0, ξ)) ≈ ξ atol = 1E-10
+        end
+    end
+end
+
+# The derivatives of the inverse map with respect to the cartesian point.
+@testset "$(rpad("Inverse map: derivatives", 60))" begin
+    for (equ, ξ) in ((CubicVacuumEquilibrium(), SVector(0.155, 0.03, 0.7)),
+        (Bent(1.0, 1.0), SVector(0.3, -0.4, 6.1)))
+        field = FieldFunctions(equ)
+        inverse(x) = from_cartesian(field, 0.0, x)
+        x = to_cartesian(field, 0.0, ξ)
+        derivative = ForwardDiff.jacobian(inverse, x)
+        @test derivative ≈ DF̄(field, 0.0, ξ) rtol = 1E-12
+        @test ForwardDiff.jacobian(y -> from_cartesian(y, equ), x) ≈ derivative rtol = 1E-12
+
+        # the second derivatives, from DF̄ and the chain rule
+        second = ForwardDiff.jacobian(y -> SVector{9}(ForwardDiff.jacobian(inverse, y)), x)
+        chain = ForwardDiff.jacobian(η -> SVector{9}(DF̄(field, 0.0, η)), ξ) * derivative
+        @test second ≈ chain rtol = 1E-10
+
+        # a dual number does not change the value
+        seeded = inverse(ForwardDiff.Dual.(x, 1.0))
+        @test ForwardDiff.value.(seeded) == inverse(x)
+        @test_throws r"^ArgumentError: the point .* is not inside the boundary" inverse(
+            ForwardDiff.Dual.(2 * x, 1.0))
     end
 end
 

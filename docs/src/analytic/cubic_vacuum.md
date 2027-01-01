@@ -89,11 +89,14 @@ surfaces. A negative ``B_0`` reverses the field.
 A label outside ``[0, 1]`` has no [`flux_surface`](@ref), and the function throws an `ArgumentError`.
 The choice of the boundary is that of the paper: inside it the map is one-to-one.
 
-The quantities of a built field are given by their formulas at every point with ``\lambda > 0``, also
-outside the boundary. There they still describe a vacuum field near the point, but different coordinates
-can belong to the same point in space. A negative ``\lambda`` throws a `DomainError`, and ``\lambda = 0``
-is a singular point of the chart. [`from_cartesian`](@ref) throws an `ArgumentError` for a point outside
-the boundary.
+The quantities of a built field are given by their formulas at every point with ``\lambda > 0`` and
+``D \neq 0``, also outside the boundary. Here ``D`` is the derivative of the cubic in
+[The Cubic and its Gradient](@ref), which is not zero inside the boundary. Outside it the formulas still
+describe a vacuum field near the point, but different coordinates can belong to the same point in space.
+Where ``D = 0``, as at ``\lambda \approx 0.3553``, ``\beta = 0``, ``\varphi = \pi / 2``, the map has a
+singular derivative and the field is not finite. A negative ``\lambda`` throws a `DomainError`, and
+``\lambda = 0`` is a singular point of the chart. [`from_cartesian`](@ref) throws an `ArgumentError` for
+a point outside the boundary.
 
 
 ## The Rotational Transform and its Sign
