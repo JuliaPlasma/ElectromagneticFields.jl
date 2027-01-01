@@ -102,12 +102,13 @@ the plasma boundary. The smooth equilibrium also has [`magnetic_axis`](@ref) and
 [`flux_surface`](@ref), so its surfaces can be drawn in three dimensions:
 
 ```@example solovev
-CairoMakie.activate!(type = "png") # hide
 equ = SolovevEquilibriumITER()
-fig = plot_flux_surfaces(equ; labels = (flux_label(magnetic_axis(0, equ), equ) / 4, 0.0))
-CairoMakie.activate!(type = "svg") # hide
-fig # hide
+fig = plot_flux_surfaces(equ)
+save("solovev_surface.png", fig) # hide
+nothing # hide
 ```
+
+![Plasma boundary of the ITER equilibrium in three dimensions](solovev_surface.png)
 
 **The field is in force balance with a pressure for ``\alpha = 0`` only.** The covariant toroidal
 component of ``\mathbf{B}`` is the constant ``F_0 = B_0`` here, so the field is the sum of the vacuum

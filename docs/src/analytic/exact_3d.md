@@ -35,8 +35,6 @@ using CairoMakie
 using ElectromagneticFields
 using LinearAlgebra
 
-CairoMakie.activate!(type = "png") # hide
-
 equ = ConstantTransformEquilibrium()
 ```
 
@@ -44,8 +42,12 @@ The plot shows the boundary with ``|\mathbf{B}|`` as colour. A quarter of the to
 away, and the cross-sections at the two ends of the cut show the field inside:
 
 ```@example exact3d
-plot_equilibrium(equ)
+fig = plot_equilibrium(equ)
+save("constant_transform.png", fig) # hide
+nothing # hide
 ```
+
+![Boundary of the equilibrium with constant rotational transform](constant_transform.png)
 
 [`flux_surface`](@ref) gives a point in the plasma, and a built field evaluates everything there. The
 force balance is visible directly: the current ``\mathbf{J} = \nabla \times \mathbf{B}`` comes from
@@ -92,8 +94,12 @@ ShearedTransformEquilibrium
 
 ```@example exact3d
 equ = ShearedTransformEquilibrium()
-plot_equilibrium(equ)
+fig = plot_equilibrium(equ)
+save("sheared_transform.png", fig) # hide
+nothing # hide
 ```
+
+![Boundary of the equilibrium with sheared rotational transform](sheared_transform.png)
 
 The rotational transform is a function of the flux label:
 

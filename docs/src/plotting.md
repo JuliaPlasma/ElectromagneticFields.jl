@@ -100,11 +100,14 @@ fig
 [exact three-dimensional equilibria](analytic/exact_3d.md) and the smooth Solov'ev equilibrium have:
 
 ```@example plotting
-CairoMakie.activate!(type = "png") # hide
 equ = SolovevEquilibriumITER()
 
-plot_flux_surfaces(equ)
+fig = plot_flux_surfaces(equ)
+save("flux_surfaces_solovev.png", fig) # hide
+nothing # hide
 ```
+
+![Plasma boundary of the ITER Solov'ev equilibrium](flux_surfaces_solovev.png)
 
 By default it shows the plasma boundary. A quarter of the toroidal angle is cut away, and the two
 cross-sections at the ends of the cut show the field from the magnetic axis to the boundary. `labels`
@@ -114,8 +117,12 @@ the outermost surface:
 ```@example plotting
 equ = ConstantTransformEquilibrium()
 
-plot_flux_surfaces(equ; cut = nothing, lines = 1)
+fig = plot_flux_surfaces(equ; cut = nothing, lines = 1)
+save("flux_surfaces_line.png", fig) # hide
+nothing # hide
 ```
+
+![Closed flux surface with one field line](flux_surfaces_line.png)
 
 This field line closes on itself after two poloidal turns. CairoMakie draws one object over the other
 and not by their distance from the camera, so **it draws a field line also where a surface hides it**.
@@ -129,9 +136,11 @@ fig = Figure(size = (1000, 400))
 
 plot_flux_surfaces!(fig[1,1], equ; labels = boundary_label(equ) / 4, title = "inner surface")
 plot_flux_surfaces!(fig[1,2], equ; title = "boundary")
-
-fig
+save("flux_surfaces_two.png", fig) # hide
+nothing # hide
 ```
+
+![An inner flux surface and the plasma boundary](flux_surfaces_two.png)
 
 
 ## Plotting by Hand
