@@ -11,8 +11,10 @@
     poloidal field and the flux function of every preset, and `SolovevSymmetricEquilibrium`.
   - The component `A₁` of the vector potential contains an integral over `F`, which a quadrature with 32
     nodes evaluates. For `α ≠ 0`, `A♭` takes about 2 µs instead of 0.02 µs, `DA♭` about 5 µs and `DDA♭`
-    about 10 µs. The magnetic field and its derivatives contain no quadrature.
+    about 10 µs. The magnetic field and its derivatives contain no quadrature. For every `α` they take
+    about 1.5 times as long as with the constant field.
   - The toroidal field is `NaN` where `2αψ > B₀²R₀²`. For the presets this happens outside the plasma
     only.
-  - `pressure` throws no error for `α ≠ 0`.
+  - A subtype of `AbstractSolovevEquilibrium` inherits this `A₁`, which reads the fields `α` and `c`. A
+    subtype without them, or with another flux function, needs a method of `A₁` of its own.
   - QuadratureRules is a new dependency.

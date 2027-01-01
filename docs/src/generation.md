@@ -319,7 +319,8 @@ left open, because the generator calls them with a vector of symbolic variables.
 **Every function used must be differentiable by Symbolics.** The elementary functions are, as are
 `NaNMath.log` and the two-argument `atan`, both of which this package relies on. A branch on the
 value of a coordinate is not: `if x[1] > 0` cannot be traced, and the expression has to be written
-without it.
+without it, or in a function with its own derivative rules, as [Functions That Stay Calls](@ref)
+describes.
 
 **A new chart needs its geometry to be consistent.** Defining `x¹` … `ξ³`, the metric, `J`,
 `orientation` and `periodic` is not enough on its own; all but `periodic` have to fit
