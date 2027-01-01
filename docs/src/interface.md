@@ -160,6 +160,45 @@ two shapes. A `GeometricEquations` problem still takes its own `periodicity` in 
 from.
 
 
+## Flux Functions
+
+An equilibrium with nested flux surfaces can have functions of the magnetic flux. They are functions
+of the equilibrium and need no generated code:
+
+```@example interface
+equ = ConstantTransformEquilibrium()
+
+x = flux_surface(boundary_label(equ) / 2, 0.3, 0.7, equ)
+flux_label(x, equ), pressure(x, equ)
+```
+
+`flux_label` and `pressure` are functions of the position, so they also take a built field, with the
+arguments of every other quantity:
+
+```@example interface
+pressure(FieldFunctions(equ), t, x)
+```
+
+| equilibrium | `flux_label`, `boundary_label` | `pressure` | `magnetic_axis`, `flux_surface` | `rotational_transform` |
+|:--|:-:|:-:|:-:|:-:|
+| `ConstantTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
+| `ShearedTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
+| `SolovevEquilibrium` | ✓ | for ``\alpha = 0`` | ✓ | |
+| `SolovevXpointEquilibrium` | ✓ | for ``\alpha = 0`` | | |
+
+Every other combination throws an `ArgumentError`, and so does a field with a perturbation, which
+need not have the flux surfaces of its equilibrium.
+
+```@docs
+flux_label
+boundary_label
+pressure
+rotational_transform
+magnetic_axis
+flux_surface
+```
+
+
 ## Handing a Field to a Solver
 
 A `FieldFunctions` is an ordinary immutable value, and every accessor is type-stable and

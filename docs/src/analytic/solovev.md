@@ -95,6 +95,56 @@ The X-point shows up as the saddle where the innermost open surface pinches off 
 X-point configuration there is one at the top and one at the bottom.
 
 
+## Flux Functions and Force Balance
+
+The flux function ``\psi`` is the flux label of all Solov'ev equilibria on this page, and it is zero on
+the plasma boundary. The smooth equilibrium also has [`magnetic_axis`](@ref) and
+[`flux_surface`](@ref), so its surfaces can be drawn in three dimensions:
+
+```@example solovev
+CairoMakie.activate!(type = "png") # hide
+equ = SolovevEquilibriumITER()
+fig = plot_flux_surfaces(equ; labels = (flux_label(magnetic_axis(0, equ), equ) / 4, 0.0))
+CairoMakie.activate!(type = "svg") # hide
+fig # hide
+```
+
+**The field is in force balance with a pressure for ``\alpha = 0`` only.** The covariant toroidal
+component of ``\mathbf{B}`` is the constant ``F_0 = B_0`` here, so the field is the sum of the vacuum
+toroidal field ``F_0 \nabla \phi`` and the poloidal field ``\nabla \psi \times \nabla \phi``. Only the
+toroidal current is left, and with the major radius ``R = R_0 x``
+```math
+(\nabla \times \mathbf{B}) \times \mathbf{B} = - \frac{\Delta^{*} \psi}{R^2} \, \nabla \psi ,
+\qquad
+\Delta^{*} = R^2 \, \nabla \cdot \left( \frac{1}{R^2} \nabla \right) .
+```
+The flux function satisfies the Grad-Shafranov equation in the form
+```math
+x \, \frac{\partial}{\partial x} \left( \frac{1}{x} \frac{\partial \psi}{\partial x} \right)
++ \frac{\partial^2 \psi}{\partial y^2} = (1 - \alpha) \, x^2 + \alpha ,
+```
+whose left-hand side is ``R_0^2 \, \Delta^{*} \psi``. Hence
+```math
+(\nabla \times \mathbf{B}) \times \mathbf{B}
+= - \frac{1}{R_0^4} \left( (1 - \alpha) + \frac{\alpha}{x^2} \right) \nabla \psi .
+```
+The right-hand side is the gradient of a pressure if the factor is a function of ``\psi``. For
+``\alpha = 0`` it is a constant, and the pressure that vanishes on the boundary is
+``p = - \psi / R_0^4``, in units with ``\mu_0 = 1``. For ``\alpha \neq 0`` the factor varies with
+``x`` on a flux surface, and no pressure balances this field. The term with ``\alpha`` belongs to a
+toroidal field that varies from surface to surface, ``F^2 = F_0^2 - 2 \alpha \psi / R_0^2``, which the
+vector potential above does not contain.
+
+So [`pressure`](@ref) throws an `ArgumentError` for ``\alpha \neq 0``. Of the named configurations
+`SolovevEquilibriumFRC` and `SolovevDoubleXpointEquilibriumNSTX` have ``\alpha = 0``:
+
+```@example solovev
+equ = SolovevEquilibriumFRC()
+
+pressure(magnetic_axis(0, equ), equ)
+```
+
+
 ## Evaluating the Field
 
 ```@example solovev

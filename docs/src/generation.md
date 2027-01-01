@@ -187,11 +187,15 @@ workload removed, one cold process per figure:
 |:--|--:|--:|
 | first field built in a session | 7.7 s | 0.03 s |
 | every field after it | 0.09 ms | 0.05 ms |
-| all twenty shipped equilibria, with their fields | 16.5 s | 0.34 s |
+| twenty shipped equilibria, with their fields | 16.5 s | 0.34 s |
 | their constructors alone | 1.8 s | 0.06 s |
 | any parameter value of those types | — | 0.00 s |
 
-at the price of this package's own precompilation, 1.4 s → 20 s, paid once per version.
+at the price of this package's own precompilation, 1.4 s → 20 s, paid once per version. These figures
+are for a workload without the two
+[exact three-dimensional equilibria](analytic/exact_3d.md). Their expressions are much longer: with
+them the precompilation takes about twice as long and the package image grows from 52 MiB to 73 MiB,
+while the time for a fresh session to build all fields stays the same.
 
 The workload names every shipped Solov'ev *preset*, not one per type. Those seven span three types,
 so a field is a cache hit for all but the first of each — but a preset is its own function and has
@@ -332,5 +336,5 @@ finite-difference curl of the vector potential in cartesian coordinates, which i
 `test_curl` in the test suite does.
 
 **A disagreement with the reference values** can be checked against
-`scripts/verify_against_symengine.jl`, which evaluates every quantity for all twenty equilibria
+`scripts/verify_against_symengine.jl`, which evaluates every quantity for twenty shipped equilibria
 and compares them with the recorded values in `scripts/reference-symengine.tsv`.

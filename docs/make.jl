@@ -22,6 +22,7 @@ makedocs(
             "Axisymmetric Tokamak (Cylindrical)" => "analytic/axisymmetric_tokamak_cylindrical.md",
             "Axisymmetric Tokamak (Toroidal)" => "analytic/axisymmetric_tokamak_toroidal.md",
             "Dipole" => "analytic/dipole.md",
+            "Exact Three-Dimensional Equilibria" => "analytic/exact_3d.md",
             "Penning Traps" => "analytic/penning_traps.md",
             "Quadratic Potentials" => "analytic/quadratic_potentials.md",
             "Singular Field" => "analytic/singular.md",

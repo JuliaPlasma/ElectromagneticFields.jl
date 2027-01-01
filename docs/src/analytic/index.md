@@ -14,6 +14,7 @@ listed below, [Fields](../fields.md) for the field quantities each of them provi
 | [Axisymmetric Tokamak (Cylindrical)](@ref) | ``(R,Z,\phi)`` | the same field in cylindrical coordinates |
 | [Axisymmetric Tokamak (Toroidal)](@ref) | ``(r,\theta,\phi)`` | the same field in toroidal coordinates |
 | [Dipole](@ref) | ``(x,y,z)`` | magnetic dipole |
+| [Exact Three-Dimensional Equilibria](@ref) | ``(x,y,z)`` | two MHD equilibria with pressure and no symmetry direction |
 | [Penning Traps](@ref) | ``(x,y,z)`` | three Penning trap configurations |
 | [Quadratic Potentials](@ref) | ``(x,y,z)`` | electromagnetic field with quadratic potentials |
 | [Singular Field](@ref) | ``(x,y,z)`` | magnetic field diverging on the axis |
