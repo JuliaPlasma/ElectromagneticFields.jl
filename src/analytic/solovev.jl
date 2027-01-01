@@ -168,7 +168,12 @@ Parameters:
 * `δ`:  triangularity
 * `α`:  free constant, determined to match a given beta value
 
-[`SolovevEquilibriumITER`](@ref), [`SolovevEquilibriumNSTX`](@ref) and
+[`flux_label`](@ref) is ``\psi``, and [`boundary_label`](@ref) is 0. The angle `θ` of
+[`flux_surface`](@ref) is the clockwise angle about the magnetic axis in the plane ``(x, y)``, and
+`ζ` is the toroidal angle ``\phi``. [`pressure`](@ref) is defined for ``\alpha = 0`` only, and
+throws an `ArgumentError` otherwise.
+
+[`SolovevEquilibriumITER`](@ref),[`SolovevEquilibriumNSTX`](@ref) and
 [`SolovevEquilibriumFRC`](@ref) return this equilibrium with published parameters.
 """
 struct SolovevEquilibrium{T <: Number} <: AbstractSolovevEquilibrium
@@ -258,6 +263,43 @@ function A₃(x::AbstractArray{T, 1}, equ::SolovevEquilibrium) where {T <: Numbe
      + equ.c[5] * ψ₅(x)
      + equ.c[6] * ψ₆(x)
      + equ.c[7] * ψ₇(x))
+end
+
+# ψ is symmetric about the midplane and has one minimum on it inside the plasma, which a
+# golden-section search finds. ψ is flat at its minimum, so √eps is the accuracy that it determines.
+function magnetic_axis(ζ::Real, equ::SolovevEquilibrium)
+    ψ(x) = flux_label(SVector(x, zero(x), zero(x)), equ)
+    lo, hi = 1 - equ.ϵ, 1 + equ.ϵ
+    ratio = (sqrt(oftype(lo, 5)) - 1) / 2
+    while hi - lo > sqrt(eps(hi))
+        left, right = hi - ratio * (hi - lo), lo + ratio * (hi - lo)
+        ψ(left) < ψ(right) ? (hi = right) : (lo = left)
+    end
+    [(lo + hi) / 2, zero(lo), ζ]
+end
+
+# The point is the first one on the ray from the axis in the direction θ where ψ reaches the label:
+# steps of ϵ/100 bracket it, and bisection finds it. ψ is NaN for x < 0, which is outside the plasma,
+# and a comparison with NaN is false, so the search treats such a point as one beyond the surface.
+function flux_surface(ψ::Real, θ::Real, ζ::Real, equ::SolovevEquilibrium)
+    x₀, y₀, _ = magnetic_axis(ζ, equ)
+    label(r) = flux_label(SVector(x₀ + r * cos(θ), y₀ - r * sin(θ), zero(r)), equ)
+    label(zero(x₀)) ≤ ψ ≤ boundary_label(equ) || _no_flux_surface(ψ, equ)
+
+    Δr = equ.ϵ / 100
+    lo, hi = zero(Δr), Δr
+    while label(hi) < ψ
+        lo, hi = hi, hi + Δr
+        # The plasma fits into a box with the sides 2ϵ and 2ϵκ.
+        hi > 4 * equ.ϵ * max(1, equ.κ) && throw(ArgumentError(
+            "the flux surface with the label $ψ is not closed"))
+    end
+    for _ in 1:precision(lo)
+        mid = (lo + hi) / 2
+        label(mid) < ψ ? (lo = mid) : (hi = mid)
+    end
+    r = (lo + hi) / 2
+    [x₀ + r * cos(θ), y₀ - r * sin(θ), ζ]
 end
 
 @doc raw"""
@@ -358,6 +400,10 @@ Parameters:
 * `α`:  free constant, determined to match a given beta value
 * `xsep`: x position of the X point
 * `ysep`: y position of the X point
+
+[`flux_label`](@ref) is ``\psi``, and [`boundary_label`](@ref) is 0. [`pressure`](@ref) is defined
+for ``\alpha = 0`` only, and throws an `ArgumentError` otherwise. [`flux_surface`](@ref) and
+[`magnetic_axis`](@ref) have no method for this type.
 
 [`SolovevXpointEquilibriumITER`](@ref), [`SolovevXpointEquilibriumNSTX`](@ref) and
 [`SolovevDoubleXpointEquilibriumNSTX`](@ref) return this equilibrium with published parameters.

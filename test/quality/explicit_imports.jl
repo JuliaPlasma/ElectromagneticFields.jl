@@ -5,6 +5,7 @@ using Test
 # Each name in an ignore tuple carries its owner in a comment.
 const NON_PUBLIC_QUALIFIED = (
     :log,  # NaNMath
+    :sqrt  # NaNMath
 )
 const MAKIE_EXT_NON_PUBLIC_IMPORTS = (
     :A₁,  # ElectromagneticFields

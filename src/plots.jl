@@ -25,7 +25,8 @@ surfaces; that is the third covariant component `A₃` of the vector potential �
 ``A_\phi`` in the toroidal charts, ``R \, A_y`` in the cartesian tokamak. For the
 remaining fields defined in cartesian coordinates it is a panel per vector potential
 component, and for the ABC field the absolute value of the magnetic field in three
-mid-planes.
+mid-planes. For [`ConstantTransformEquilibrium`](@ref) and
+[`ShearedTransformEquilibrium`](@ref) it is the picture of [`plot_flux_surfaces`](@ref).
 
 The figure `size` defaults to one chosen per equilibrium, and everything in `figure`
 is passed on to `Makie.Figure`. Both can carry a size; the precedence is the
@@ -45,8 +46,10 @@ plot_equilibrium!(position, equ; kwargs...)
 
 Draws `equ` at `position`, which is any `Makie` grid position such as `fig[1,2]`, and
 returns the `Axis` it created, or the vector of axes for the equilibria that draw more
-than one panel. This is what to use for composing several equilibria into a single
-figure:
+than one panel. [`ConstantTransformEquilibrium`](@ref) and
+[`ShearedTransformEquilibrium`](@ref) return the `Axis3` of [`plot_flux_surfaces!`](@ref)
+and take its keyword arguments in place of those below. This is what to use for composing
+several equilibria into a single figure:
 
 ```julia
 using CairoMakie
@@ -62,7 +65,7 @@ Like [`plot_equilibrium`](@ref), this requires `Makie` to be loaded.
 
 # Keyword Arguments
 
-Common to every method:
+Common to every method that draws contours:
 
   - `levels`: number of contour levels, or the levels themselves
   - `title`, `xlabel`, `ylabel`: axis labels, each panel providing its own default
@@ -94,3 +97,51 @@ report so in an `ArgumentError`. See the Plotting page of the documentation for 
 to sample and plot such a field directly.
 """
 function plot_equilibrium! end
+
+"""
+    plot_flux_surfaces(equ; size = (800, 600), figure = NamedTuple(), kwargs...)
+
+Create a new `Makie.Figure`, draw flux surfaces of `equ` in three dimensions into it, with the
+magnitude ``|B|`` of the magnetic field as colour, and return the figure.
+
+`size` and `figure` work as in [`plot_equilibrium`](@ref). All remaining keyword arguments are
+forwarded to [`plot_flux_surfaces!`](@ref), which lists them and the equilibria that have this
+picture. `Makie` needs to be loaded for this method to exist.
+"""
+function plot_flux_surfaces end
+
+"""
+    plot_flux_surfaces!(position, equ; kwargs...)
+
+Draw flux surfaces of `equ` in three dimensions at `position`, which is any `Makie` grid position
+such as `fig[1,2]`, with the magnitude ``|B|`` of the magnetic field as colour. Returns the `Axis3`
+it created. `Makie` needs to be loaded for this method to exist.
+
+The picture exists for each equilibrium with methods of [`flux_surface`](@ref),
+[`flux_label`](@ref), [`magnetic_axis`](@ref) and [`boundary_label`](@ref), from which a
+[`FieldFunctions`](@ref) can be built: [`ConstantTransformEquilibrium`](@ref),
+[`ShearedTransformEquilibrium`](@ref) and [`SolovevEquilibrium`](@ref). Any other equilibrium throws
+an `ArgumentError`.
+
+# Keyword Arguments
+
+  - `labels = (boundary_label(equ),)`: the flux labels of the surfaces
+  - `cut = (0, π/2)`: the range of the toroidal angle `ζ` of [`flux_surface`](@ref) that is removed
+    from each surface, or `nothing`. The two cross-sections at its ends are drawn, from the magnetic
+    axis to the outermost surface
+  - `nθ = 65`, `nζ = 129`: number of points of each surface in the two angles
+  - `lines = 0`: number of field lines on the outermost surface. They start on the cross-section at
+    the end of the cut, and a cut does not shorten them
+  - `linelength`: length of each field line in cartesian space, by default the circumference of the
+    circle about the ``z`` axis through its first point
+  - `nsteps = 2000`: number of Runge-Kutta steps along each field line
+  - `colormap = :viridis`
+  - `colorbar = true`: draw a colorbar next to the picture
+
+Anything else is forwarded to `Makie.Axis3`. By default the three axes have one scale, the
+only tick label of the ``z`` axis is 0, and the camera looks at the middle of the cut.
+CairoMakie draws one object over the other in the order of their creation. So another `azimuth` or
+`elevation` can show a cross-section through the surface in front of it, and a field line is visible
+also where a surface hides it. GLMakie has neither limit.
+"""
+function plot_flux_surfaces! end

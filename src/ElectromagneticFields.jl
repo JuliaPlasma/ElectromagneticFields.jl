@@ -45,11 +45,17 @@ export E♭, E♯, DE♭
 
 include("analytic/field_functions.jl")
 
+export flux_label, boundary_label, pressure, rotational_transform, magnetic_axis,
+       flux_surface
+
+include("analytic/flux_functions.jl")
+
 export ABCEquilibrium
 export AxisymmetricTokamakCartesianEquilibrium, AxisymmetricTokamakCartesianITER
 export AxisymmetricTokamakCylindricalEquilibrium, AxisymmetricTokamakCylindricalITER
 export AxisymmetricTokamakToroidalEquilibrium, AxisymmetricTokamakToroidalITER
 export AxisymmetricTokamakToroidalRegularizationEquilibrium
+export ConstantTransformEquilibrium, ShearedTransformEquilibrium
 export DipoleField
 export EzCosZPerturbation
 export PenningTrapAsymmetricEquilibrium
@@ -72,6 +78,7 @@ include("analytic/axisymmetric_tokamak_cylindrical.jl")
 include("analytic/axisymmetric_tokamak_toroidal.jl")
 include("analytic/axisymmetric_tokamak_toroidal_regularization.jl")
 include("analytic/dipole.jl")
+include("analytic/exact_3d.jl")
 include("analytic/ezcosz.jl")
 include("analytic/penning_trap_asymmetric.jl")
 include("analytic/penning_trap_bottle.jl")
@@ -85,6 +92,7 @@ include("analytic/symmetric_quadratic.jl")
 include("analytic/theta_pinch.jl")
 
 export plot_equilibrium, plot_equilibrium!
+export plot_flux_surfaces, plot_flux_surfaces!
 
 include("plots.jl")
 
@@ -102,18 +110,19 @@ include("plots.jl")
 # The constructors sit inside `@compile_workload` rather than beside it in the setup block.
 # `@setup_workload` code runs during precompilation, but PrecompileTools does not put it into the
 # package image, so an equilibrium constructed there is compiled afresh in every session. The two
-# placements measure 0.06 s and 0.70 s for the twenty shipped equilibria in a fresh process, at the
-# same precompilation cost.
+# placements measure 0.06 s and 0.70 s in a fresh process, at the same precompilation cost, for the
+# twenty equilibria other than the two exact three-dimensional ones.
 #
 # Every Solov'ev preset is named, not one per type. Four of them repeat the two ITER presets'
 # types, so the generated code is a cache hit for them, but each preset is its own function and
 # needs compiling: naming those four costs 0.2 MB of package image and 0.2 s of precompilation,
-# and it halves the constructor bill above, which is 0.11 s with only the other sixteen named. The
+# and it halves the constructor bill above, which is 0.11 s without them. The
 # three `AxisymmetricTokamak*ITER` presets are left out: they wrap a constructor the workload
 # already builds, and compiling them costs 10 µs.
 #
 # The price is this package's own precompilation, about 20 s against 1.4 s with no workload at all,
-# paid once per version. A downstream package can do the same for a field of its own; see
+# paid once per version. The two exact three-dimensional equilibria have much longer expressions, and
+# double it. A downstream package can do the same for a field of its own; see
 # `@precompilable_fields`.
 @setup_workload begin
     ξ = [0.5, 0.5, 0.5]
@@ -124,6 +133,8 @@ include("plots.jl")
             AxisymmetricTokamakCylindricalEquilibrium(),
             AxisymmetricTokamakToroidalEquilibrium(),
             AxisymmetricTokamakToroidalRegularizationEquilibrium(),
+            ConstantTransformEquilibrium(),
+            ShearedTransformEquilibrium(),
             DipoleField(),
             PenningTrapUniformEquilibrium(),
             PenningTrapBottleEquilibrium(),

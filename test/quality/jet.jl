@@ -24,6 +24,8 @@ const EQUILIBRIA = (
     ("AxisymmetricTokamakToroidalEquilibrium", AxisymmetricTokamakToroidalEquilibrium()),
     ("AxisymmetricTokamakToroidalRegularizationEquilibrium",
         AxisymmetricTokamakToroidalRegularizationEquilibrium()),
+    ("ConstantTransformEquilibrium", ConstantTransformEquilibrium()),
+    ("ShearedTransformEquilibrium", ShearedTransformEquilibrium()),
     ("DipoleField", DipoleField()),
     ("PenningTrapUniformEquilibrium", PenningTrapUniformEquilibrium()),
     ("PenningTrapBottleEquilibrium", PenningTrapBottleEquilibrium()),
