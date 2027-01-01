@@ -344,7 +344,7 @@ end
         exact = sheared_transform_reference(big.(p[1:2])..., big(p[4]), big(ψ))
         for T in (Float32, Float64, BigFloat)
             equ = ShearedTransformEquilibrium(T.(p)...)
-            ι = rotational_transform(T(ψ), equ)
+            ι = @inferred rotational_transform(T(ψ), equ)
             @test ι isa T
             # T(ψ) differs from ψ by rounding, which moves ι by a few eps
             T === BigFloat || @test ι ≈ exact rtol = 100eps(T)

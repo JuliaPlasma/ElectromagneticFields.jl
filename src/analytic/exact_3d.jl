@@ -331,11 +331,11 @@ function rotational_transform(ψ::Real, equ::ShearedTransformEquilibrium)
 
     function mean(f, strip)
         # the measured error is at most 4 exp(-n δ), relative
-        n = log(4 / eps(T)) / strip
-        n < 2^20 ||
+        points = log(4 / eps(T)) / strip
+        points < 2^20 ||
             error("the integrals for the rotational transform do not converge for the label $ψ")
         # at least one point, because δ is `Inf` for a constant, which is the case for ϵ = 0 or k = 0
-        n = max(1, ceil(Int, n))
+        n = max(1, ceil(Int, points))
         # `2 * T(π)`, because `2π` is a `Float64`.
         sum(i -> f(2 * T(π) * i / n), 1:n) / n
     end

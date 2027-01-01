@@ -138,7 +138,10 @@ also happens next to the label ``\frac{1}{2} \sin^2 S`` for ``S < \pi/2``, and f
 ``\epsilon`` is very large; in double precision the integrals converge for
 ``\epsilon = 3 \cdot 10^4`` and not for ``10^5`` at the labels up to ``0.3``. ``\iota`` decreases like
 ``e^{-|\tau_1|}`` for a large ``|\tau_1|``, and the function throws an error where it underflows to 0,
-as for ``\tau_1 = 10^3``.
+as for ``\tau_1 = 10^3``. The function ``\sinh`` in the toroidal integrand overflows above an argument
+of about 710 in double precision and 89 in single precision, and such a point counts as 0. This does
+not matter for ``|\tau_1| - \epsilon / 2`` up to about 670 (70 in single precision). Beyond that,
+where ``\iota`` is tiny, it can have a large relative error before the function throws an error.
 
 
 ## The Rotational Transform and its Sign
