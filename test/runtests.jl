@@ -10,6 +10,7 @@ if "core" in GROUPS
     @safetestset "Flux functions" include("analytic/flux_functions.jl")
     @safetestset "Solov'ev flux functions" include("analytic/solovev.jl")
     @safetestset "Exact 3D equilibria" include("analytic/exact_3d.jl")
+    @safetestset "Mapped charts" include("analytic/mapped_field.jl")
 end
 if "slow" in GROUPS
     @safetestset "Analytic equilibria" include("analytic/equilibria.jl")

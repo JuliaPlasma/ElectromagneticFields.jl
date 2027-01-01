@@ -45,7 +45,10 @@ cartesian coordinates and `ξ` the chart's own; derivatives are always with resp
 const FIELD_FUNCTION_DOCS = (
     # chart
     to_cartesian = ("`SVector{3}`", "The chart map, ``x(ξ)``."),
-    from_cartesian = ("`SVector{3}`", "The inverse chart map, ``ξ(x)``."),
+    from_cartesian = ("`SVector{3}`",
+        "The inverse chart map, ``ξ(x)``. For a [`MappedEquilibrium`](@ref) it solves the equations of " *
+        "the map numerically and allocates, and throws an `ArgumentError` for a point outside the " *
+        "boundary."),
     DF = ("`SMatrix{3,3}`", "The tangent map ``{DF^i}_j = ∂x^i / ∂ξ^j``."),
     DF̄ = ("`SMatrix{3,3}`", "The inverse tangent map ``∂ξ^i / ∂x^j``."),
     J = ("scalar",
@@ -179,6 +182,10 @@ bodies are kept, and a package building a field during its own precompilation mu
 `cse` names each repeated subexpression once instead of emitting it in full every time it occurs.
 It is on by default and is value-preserving; turning it off makes the generated code easier to read
 against a paper and considerably slower.
+
+A [`MappedEquilibrium`](@ref) has the same quantities with the same names, evaluated with automatic
+differentiation at each call. There is no generated code for it, so these keywords change nothing, and
+a perturbation throws an `ArgumentError`.
 """
 struct FieldFunctions{ET, PT, PAR <: NamedTuple, CRD <: NamedTuple, PER, FNS <: NamedTuple}
     equilibrium::ET
@@ -315,6 +322,7 @@ end
 # so the three cannot drift apart.
 for name in FIELD_FUNCTION_NAMES
     shape, description = FIELD_FUNCTION_DOCS[name]
+    exception = name === :from_cartesian ? " of a chart with an inverse in closed form" : ""
 
     docstring = """
         $name(field::FieldFunctions, t, ξ)
@@ -322,7 +330,7 @@ for name in FIELD_FUNCTION_NAMES
 
     $description
 
-    Returns $shape, of `float(eltype(ξ))`. Allocation free for any coordinate container.
+    Returns $shape, of `float(eltype(ξ))`. Allocation free for any coordinate container$exception.
 
     See [`FieldFunctions`](@ref) for the naming scheme and the full list of quantities.
     """

@@ -4,6 +4,8 @@ using Test
 
 # Each name in an ignore tuple carries its owner in a comment.
 const NON_PUBLIC_QUALIFIED = (
+    :gradient,  # ForwardDiff
+    :jacobian,  # ForwardDiff
     :log,  # NaNMath
     :sqrt  # NaNMath
 )

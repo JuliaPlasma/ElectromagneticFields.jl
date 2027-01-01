@@ -8,6 +8,7 @@ using StaticArrays
 using Symbolics
 
 import ConstructionBase
+import ForwardDiff
 import NaNMath
 
 import GeometricBase: functions, parameters, periodic
@@ -49,6 +50,10 @@ export flux_label, boundary_label, pressure, rotational_transform, magnetic_axis
        flux_surface
 
 include("analytic/flux_functions.jl")
+
+export MappedEquilibrium
+
+include("analytic/mapped_field.jl")
 
 export ABCEquilibrium
 export AxisymmetricTokamakCartesianEquilibrium, AxisymmetricTokamakCartesianITER
@@ -124,6 +129,10 @@ include("plots.jl")
 # paid once per version. The two exact three-dimensional equilibria have much longer expressions, and
 # double it. A downstream package can do the same for a field of its own; see
 # `@precompilable_fields`.
+#
+# A `MappedEquilibrium` has no trace and no entry in the cache. What it costs in a fresh session is the
+# compilation of its nested derivatives, which the workload puts into the image as well. Its inverse
+# exists inside the boundary only, so the workload gives it a cartesian point from there.
 @setup_workload begin
     ξ = [0.5, 0.5, 0.5]
 
@@ -153,8 +162,11 @@ include("plots.jl")
 
         for equ in equilibria
             field = FieldFunctions(equ)
+            x = equ isa MappedEquilibrium ?
+                Vector(to_cartesian(field, 0.0, magnetic_axis(0.5, equ))) : ξ
             for name in FIELD_FUNCTION_NAMES
-                getfield(@__MODULE__, name)(field, 0.0, ξ)
+                getfield(@__MODULE__, name)(
+                    field, 0.0, name === :from_cartesian ? x : ξ)
             end
             parameters(field)
             coordinates(field)
