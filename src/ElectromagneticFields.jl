@@ -61,6 +61,7 @@ export AxisymmetricTokamakCylindricalEquilibrium, AxisymmetricTokamakCylindrical
 export AxisymmetricTokamakToroidalEquilibrium, AxisymmetricTokamakToroidalITER
 export AxisymmetricTokamakToroidalRegularizationEquilibrium
 export ConstantTransformEquilibrium, ShearedTransformEquilibrium
+export CubicVacuumEquilibrium
 export DipoleField
 export EzCosZPerturbation
 export PenningTrapAsymmetricEquilibrium
@@ -82,6 +83,7 @@ include("analytic/axisymmetric_tokamak_cartesian.jl")
 include("analytic/axisymmetric_tokamak_cylindrical.jl")
 include("analytic/axisymmetric_tokamak_toroidal.jl")
 include("analytic/axisymmetric_tokamak_toroidal_regularization.jl")
+include("analytic/cubic_vacuum.jl")
 include("analytic/dipole.jl")
 include("analytic/exact_3d.jl")
 include("analytic/ezcosz.jl")
@@ -116,7 +118,7 @@ include("plots.jl")
 # `@setup_workload` code runs during precompilation, but PrecompileTools does not put it into the
 # package image, so an equilibrium constructed there is compiled afresh in every session. The two
 # placements measure 0.06 s and 0.70 s in a fresh process, at the same precompilation cost, for the
-# twenty equilibria other than the two exact three-dimensional ones.
+# twenty equilibria other than the two exact three-dimensional ones and the `CubicVacuumEquilibrium`.
 #
 # Every Solov'ev preset is named, not one per type. Four of them repeat the two ITER presets'
 # types, so the generated code is a cache hit for them, but each preset is its own function and
@@ -144,6 +146,7 @@ include("plots.jl")
             AxisymmetricTokamakToroidalRegularizationEquilibrium(),
             ConstantTransformEquilibrium(),
             ShearedTransformEquilibrium(),
+            CubicVacuumEquilibrium(),
             DipoleField(),
             PenningTrapUniformEquilibrium(),
             PenningTrapBottleEquilibrium(),

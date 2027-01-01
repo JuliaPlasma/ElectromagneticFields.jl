@@ -11,6 +11,7 @@ if "core" in GROUPS
     @safetestset "Solov'ev flux functions" include("analytic/solovev.jl")
     @safetestset "Exact 3D equilibria" include("analytic/exact_3d.jl")
     @safetestset "Mapped charts" include("analytic/mapped_field.jl")
+    @safetestset "Vacuum field from a cubic" include("analytic/cubic_vacuum.jl")
 end
 if "slow" in GROUPS
     @safetestset "Analytic equilibria" include("analytic/equilibria.jl")

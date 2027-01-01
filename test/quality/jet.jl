@@ -4,11 +4,11 @@ using Test
 
 using ElectromagneticFields: FIELD_FUNCTION_NAMES
 
-# JET's optimisation analysis of the hot path: the generated field functions, which
-# `analytic/equilibria.jl` asserts allocation free. Each accessor is analysed at the concrete
-# argument types that file passes — a `FieldFunctions` of each equilibrium, a `Float64` time and a
-# `Vector{Float64}` of coordinates. A runtime dispatch on that path is what would make a call
-# allocate, and this reports it at the line that causes it.
+# JET's optimisation analysis of the hot path: the field functions, which `analytic/equilibria.jl`
+# asserts allocation free, apart from the inverse of a chart that is given by its map alone. Each
+# accessor is analysed at the concrete argument types that file passes — a `FieldFunctions` of each
+# equilibrium, a `Float64` time and a `Vector{Float64}` of coordinates. A runtime dispatch on that
+# path is what would make a call allocate, and this reports it at the line that causes it.
 #
 # JET does not support every Julia version (the `pre` and `nightly` jobs); there it records one
 # `@test_skip`.
@@ -26,6 +26,7 @@ const EQUILIBRIA = (
         AxisymmetricTokamakToroidalRegularizationEquilibrium()),
     ("ConstantTransformEquilibrium", ConstantTransformEquilibrium()),
     ("ShearedTransformEquilibrium", ShearedTransformEquilibrium()),
+    ("CubicVacuumEquilibrium", CubicVacuumEquilibrium()),
     ("DipoleField", DipoleField()),
     ("PenningTrapUniformEquilibrium", PenningTrapUniformEquilibrium()),
     ("PenningTrapBottleEquilibrium", PenningTrapBottleEquilibrium()),

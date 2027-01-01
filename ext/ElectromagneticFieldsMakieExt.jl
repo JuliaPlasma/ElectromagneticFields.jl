@@ -507,7 +507,8 @@ end
 
 # The exact three-dimensional equilibria
 
-const Exact3D = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium}
+const Exact3D = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium,
+    CubicVacuumEquilibrium}
 
 figuresize(::Exact3D) = FLUX_SURFACE_SIZE
 
