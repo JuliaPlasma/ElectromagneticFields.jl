@@ -94,3 +94,133 @@ isaxis(x) = x isa Makie.Axis || (x isa AbstractVector && all(ax -> ax isa Makie.
     @test_throws ArgumentError plot_equilibrium(PenningTrapBottleEquilibrium())
     @test_throws ArgumentError plot_equilibrium(PenningTrapAsymmetricEquilibrium())
 end
+
+surfaces(ax) = filter(p -> p isa Makie.Surface, ax.scene.plots)
+curves(ax) = filter(p -> p isa Makie.Lines, ax.scene.plots)
+
+"The chart coordinates of the vertex `(i, j)` of a surface plot."
+function vertex(field, p, i, j)
+    from_cartesian(field, 0.0, [Float64(p[k][][i, j]) for k in 1:3])
+end
+
+@testset "$(rpad("Flux surfaces: $(nameof(typeof(equ)))",60))" for equ in (
+    ConstantTransformEquilibrium(), ShearedTransformEquilibrium(), SolovevEquilibriumITER())
+    field = FieldFunctions(equ)
+    outer = boundary_label(equ)
+    inner = (flux_label(magnetic_axis(0.0, equ), equ) + outer) / 2
+
+    fig = Makie.Figure()
+    full = plot_flux_surfaces!(fig[1, 1], equ; cut = nothing, nθ = 17, nζ = 25)
+    # the labels in descending order: the plot sorts them, because CairoMakie draws in that order
+    cut = plot_flux_surfaces!(fig[1, 2], equ; labels = (outer, inner), cut = (0, π / 2),
+        lines = 3, nθ = 17, nζ = 25, nsteps = 200)
+
+    @test full isa Makie.Axis3
+    @test length(surfaces(full)) == 1 && isempty(curves(full))
+    @test length(surfaces(cut)) == 4    # two surfaces and the two cross-sections
+    @test length(curves(cut)) == 3
+
+    # the label and the colour of each vertex are those of the field
+    for (p, label) in (
+        (surfaces(full)[1], outer), (surfaces(cut)[1], inner), (surfaces(cut)[2], outer))
+        @test size(p[1][]) == (17, 25)
+        for i in (1, 7, 17), j in (1, 12, 25)
+
+            ξ = vertex(field, p, i, j)
+            @test flux_label(ξ, equ) ≈ label atol = 1E-5
+            @test p.color[][i, j] ≈ B(field, 0.0, ξ) rtol = 1E-5
+        end
+    end
+
+    # a cross-section runs from the axis to the outermost surface, at the two ends of the cut
+    for (p, ζ) in zip(surfaces(cut)[3:4], (π / 2, 2π))
+        nr = size(p[1][], 2)
+        x = to_cartesian(field, 0.0, magnetic_axis(ζ, equ))
+        @test all(Float64[p[k][][i, 1] for k in 1:3] ≈ x for i in 1:17)
+        labels = [flux_label(vertex(field, p, 7, j), equ) for j in 1:nr]
+        @test issorted(labels)
+        @test last(labels) ≈ outer atol = 1E-5
+        x = to_cartesian(field, 0.0, flux_surface(outer, 2π * 6 / 16, ζ, equ))
+        @test Float64[p[k][][7, nr] for k in 1:3] ≈ x
+        @test p.color[][7, 9] ≈ B(field, 0.0, vertex(field, p, 7, 9)) rtol = 1E-5
+    end
+
+    # one range of colours for all surfaces of a picture
+    @test allequal(p -> p.colorrange[], surfaces(cut))
+    lo, hi = surfaces(cut)[1].colorrange[]
+    @test extrema(Iterators.flatten(p.color[] for p in surfaces(cut))) == (lo, hi)
+
+    # The cut is a range of ζ, which is not the geometric angle, so only its middle is tested.
+    middle(p) = count(abs.(mod2pi.(atan.(p[2][], p[1][])) .- π / 4) .< 0.3)
+    @test all(==(0), middle.(surfaces(cut)[1:2]))
+    @test middle(surfaces(full)[1]) > 0    # control
+
+    # the field lines stay on the outermost surface, and have the length of a circle about z
+    for (i, line) in enumerate(curves(cut))
+        q = line[1][]
+        @test length(q) == 201
+        for x in q[1:50:end]
+            @test flux_label(from_cartesian(field, 0.0, Float64.(x)), equ) ≈ outer atol = 1E-4
+        end
+        @test q[1] ≈
+              to_cartesian(field, 0.0, flux_surface(outer, 2π * i / 3, π / 2, equ))
+        len = sum(n -> hypot((q[n + 1] - q[n])...), 1:200)
+        @test len ≈ 2π * hypot(q[1][1], q[1][2]) rtol = 1E-2
+    end
+
+    mktempdir() do dir
+        Makie.save(joinpath(dir, "figure.png"), fig)
+        @test filesize(joinpath(dir, "figure.png")) > 10_000
+    end
+end
+
+@testset "$(rpad("Flux surfaces: keywords",60))" begin
+    equ = ConstantTransformEquilibrium()
+    opts = (; nθ = 9, nζ = 9)
+    figuresize(fig) = Tuple(Makie.widths(fig.scene.viewport[]))
+    axis3(fig) = only(filter(x -> x isa Makie.Axis3, fig.content))
+    draw(; kw...) = plot_flux_surfaces!(Makie.Figure()[1, 1], equ; opts..., kw...)
+
+    @test figuresize(plot_flux_surfaces(equ; opts...)) == (800, 600)
+    @test figuresize(plot_flux_surfaces(equ; opts..., figure = (; size = (360, 260)))) ==
+          (360, 260)
+    @test figuresize(plot_flux_surfaces(equ; opts..., size = (320, 240),
+        figure = (; size = (360, 260)))) == (320, 240)
+
+    # one Colorbar, or none
+    for colorbar in (true, false)
+        fig = plot_flux_surfaces(equ; opts..., colorbar)
+        @test count(x -> x isa Makie.Colorbar, fig.content) == colorbar
+    end
+
+    # the length of the field lines, the colours, and the keywords of the axis
+    line = only(curves(draw(; lines = 1, linelength = 0.5, nsteps = 50)))[1][]
+    @test sum(n -> hypot((line[n + 1] - line[n])...), 1:50) ≈ 0.5 rtol = 1E-3
+    plasma = Makie.to_colormap(:plasma)
+    @test Makie.to_colormap(surfaces(draw(; colormap = :plasma))[1].colormap[]) == plasma
+    @test draw(; title = "a title").title[] == "a title"
+
+    # the camera looks at the middle of the cut, unless the caller says otherwise
+    x = magnetic_axis(5π / 4, equ)
+    @test draw(; cut = (π, 3π / 2)).azimuth[] ≈ atan(x[2], x[1])
+    @test draw(; azimuth = 0.3).azimuth[] == 0.3
+
+    # a label may be a number of its own
+    @test length(surfaces(draw(; labels = 0.01, cut = nothing))) == 1
+
+    @test_throws r"^ArgumentError: labels must hold" draw(; labels = ())
+    for cut in ((1, 1), (1, 0), (0, 2π), (0, NaN))
+        @test_throws r"^ArgumentError: cut must be" draw(; cut)
+    end
+    @test_throws "ArgumentError: boundary_label is not defined" plot_flux_surfaces(ThetaPinchEquilibrium())
+    @test_throws "ArgumentError: flux_surface is not defined" plot_flux_surfaces(SolovevXpointEquilibriumITER())
+
+    # the two exact equilibria have this picture as their default one
+    for equ in (equ, ShearedTransformEquilibrium())
+        fig = plot_equilibrium(equ; opts..., colorbar = false)
+        @test figuresize(fig) == (800, 600)
+        @test length(surfaces(axis3(fig))) == 3
+        ax = plot_equilibrium!(Makie.Figure()[1, 1], equ; opts..., cut = nothing)
+        @test ax isa Makie.Axis3 && length(surfaces(ax)) == 1
+    end
+end
