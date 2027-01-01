@@ -95,9 +95,10 @@ same physical point.
 # Orientation of the charts in this package
 
 Every equilibrium built on `CartesianEquilibrium` uses the identity map `(x, y, z)`, so `DF = I`,
-`J = 1` and the chart is right-handed. The four families below define their own coordinates, and
-all four are left-handed — in each case because the toroidal angle `ϕ` sits in the third slot where
-the right-handed ordering would put the second poloidal coordinate.
+`J = 1` and the chart is right-handed. The families below it define their own coordinates. Four of them
+are left-handed — in each case because the toroidal angle `ϕ` sits in the third slot where the
+right-handed ordering would put the second poloidal coordinate. `CubicVacuumEquilibrium` is
+right-handed.
 
 | chart | coordinates `(ξ¹, ξ², ξ³)` | `J` | `det DF` | orientation |
 |:--|:--|:--|:--|:--:|
@@ -106,11 +107,12 @@ the right-handed ordering would put the second poloidal coordinate.
 | `AxisymmetricTokamakToroidalEquilibrium` | `(r, θ, ϕ)` | `r R` | `-r R` | `-1` |
 | `AxisymmetricTokamakToroidalRegularizationEquilibrium` | `(r, θ, ϕ)` | `r R` | `-r R` | `-1` |
 | `AbstractSolovevEquilibrium` | `(R/R₀, Z/R₀, ϕ)` | `R R₀²` | `-R R₀²` | `-1` |
+| `CubicVacuumEquilibrium` | `(λ, β, φ)` | `B₀² / (2λ B²)` | `+B₀² / (2λ B²)` | `+1` |
 
 Concretely: `AxisymmetricTokamakCartesianEquilibrium`, `SolovevSymmetricEquilibrium`,
 `ThetaPinchEquilibrium`, `DipoleField`, `ABCEquilibrium`, `SingularEquilibrium`,
 `SymmetricQuadraticEquilibrium`, `QuadraticPotentialsField`, `ConstantTransformEquilibrium`,
-`ShearedTransformEquilibrium` and the three Penning traps are right-handed;
+`ShearedTransformEquilibrium`, `CubicVacuumEquilibrium` and the three Penning traps are right-handed;
 `AxisymmetricTokamakCylindricalEquilibrium`, `AxisymmetricTokamakToroidalEquilibrium`,
 `AxisymmetricTokamakToroidalRegularizationEquilibrium` and every Solov'ev equilibrium other than
 `SolovevSymmetricEquilibrium` (which is a cartesian chart despite the name) are left-handed.
@@ -171,6 +173,9 @@ This two-argument method shares its name with the [`FieldFunctions`](@ref) acces
 `from_cartesian(x, equ)` reaches this method, which returns an allocating `Vector`; the accessor
 is the three-argument one and returns an `SVector{3}`. Prefer the accessor unless the equilibrium
 is all you have.
+
+For a [`MappedEquilibrium`](@ref) both solve the equations of the map numerically. They throw an
+`ArgumentError` for a point outside the boundary and for an equilibrium without flux functions.
 """
 from_cartesian(x::AbstractVector, equ::AnalyticField) = [ξ¹(x, equ), ξ²(x, equ), ξ³(x, equ)]
 

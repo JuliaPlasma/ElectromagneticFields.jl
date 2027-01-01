@@ -10,8 +10,8 @@ using Test
 #
 # Two of them are live concerns here.
 #
-# `piracies` covers the eight methods this package adds to `GeometricBase`'s generics: `periodic`
-# on five equilibrium types, and `periodic`, `functions` and `parameters` on `FieldFunctions`. Each
+# `piracies` covers the nine methods this package adds to `GeometricBase`'s generics: `periodic`
+# on six equilibrium types, and `periodic`, `functions` and `parameters` on `FieldFunctions`. Each
 # one dispatches on a type this package owns, which is extension rather than piracy, and this is
 # what says so. A new chart family brings a `periodic` method with it, so the property is worth
 # asserting where a list of the sites would go stale.

@@ -1,6 +1,10 @@
 
 # ElectromagneticFields.jl -- Modules
 
+```@docs
+MappedEquilibrium
+```
+
 ```@autodocs
 Modules = [ElectromagneticFields]
 Order   = [:constant, :type, :macro, :function]

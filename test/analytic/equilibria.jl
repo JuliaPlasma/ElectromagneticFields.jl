@@ -143,17 +143,25 @@ type of a quantity depend on which equilibrium it came from.
 The allocation check is what forces the coordinates through an `SVector`: `build_function` builds
 its output container `similarto` its argument, so a plain `Vector` would return heap arrays and
 allocate up to 6 KiB for a rank-three tensor.
+
+`from_cartesian` takes the point `ξ` as cartesian coordinates, which every chart with an inverse in
+closed form accepts. The inverse of a chart that is given by its map alone exists inside the boundary
+only, and it allocates, so it takes the cartesian point of `ξ` and is left out of the last check.
 """
 function test_interface(field, t, ξ)
-    for f in generics()
-        @test f(field, t, ξ...) == f(field, t, ξ)
+    mapped = equilibrium(field) isa MappedEquilibrium
 
-        v = f(field, t, ξ)
+    for f in generics()
+        inverse = mapped && f === from_cartesian
+        p = inverse ? Vector(to_cartesian(field, t, ξ)) : ξ
+        @test f(field, t, p...) == f(field, t, p)
+
+        v = f(field, t, p)
         @test (v isa Number ? typeof(v) : eltype(v)) === eltype(ξ)
 
         # `f` arrives untyped from `generics()`; `min_allocated` serves as the function barrier
         # and takes the minimum of five warm readings.
-        @test min_allocated(f, field, t, ξ) == 0
+        inverse || @test min_allocated(f, field, t, p) == 0
     end
 
     # the domain bounds take no time
@@ -291,6 +299,8 @@ const EQUILIBRIA = [
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
     ("ShearedTransform", ShearedTransformEquilibrium(), [1.4, 0.3, 0.1],
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
+    ("CubicVacuum", CubicVacuumEquilibrium(), [0.155, 0.03, 0.7],
+        [-Inf, -Inf, 0.0], [+Inf, +Inf, 2π], true),
     ("Dipole", DipoleField(), ξ,
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
     ("PenningTrapUniform", PenningTrapUniformEquilibrium(), ξ,
@@ -628,13 +638,16 @@ end
     cylindrical = ["AxisymmetricTokamakCylindrical", "SolovevFRC", "SolovevITER",
         "SolovevITERwXpoint", "SolovevNSTX", "SolovevNSTXwXpoint", "SolovevNSTXwDoubleXpoint"]
     toroidal = ["AxisymmetricTokamakToroidal", "AxisymmetricTokamakToroidalRegularization"]
+    fieldline = ["CubicVacuum"]
 
-    # the three families account for every equilibrium the table above builds, so a new one cannot
+    # the four families account for every equilibrium the table above builds, so a new one cannot
     # be added without landing in a family here or failing this line
-    @test sort(vcat(cartesian, cylindrical, toroidal)) == sort([e[1] for e in EQUILIBRIA])
+    @test sort(vcat(cartesian, cylindrical, toroidal, fieldline)) ==
+          sort([e[1] for e in EQUILIBRIA])
 
     for (names, expected) in ((cartesian, SVector(false, false, false)),
         (cylindrical, SVector(false, false, true)),
+        (fieldline, SVector(false, false, true)),
         (toroidal, SVector(false, true, true)))
         for name in names
             @test periodic(FIELDS[name]) == expected

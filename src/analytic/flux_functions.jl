@@ -60,11 +60,11 @@ definition depends on the equilibrium, and the documentation of each type gives 
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
 function. [`ConstantTransformEquilibrium`](@ref) and [`ShearedTransformEquilibrium`](@ref) also have
-the surfaces between the boundary and the last surface of the field. [`SolovevEquilibrium`](@ref) has
-none beyond the boundary. Its surfaces can be open at the axis of symmetry ``x = 0``, as the boundary
-``ψ = 0`` of [`SolovevEquilibriumFRC`](@ref) is, while the surfaces of that equilibrium with a label
-below about ``-2.376 \\cdot 10^{-4}`` are closed. An angle `θ` without a point on an open surface
-throws an `ArgumentError`.
+the surfaces between the boundary and the last surface of the field. [`CubicVacuumEquilibrium`](@ref)
+and [`SolovevEquilibrium`](@ref) have none beyond the boundary. The surfaces of the latter can be open
+at the axis of symmetry ``x = 0``, as the boundary ``ψ = 0`` of [`SolovevEquilibriumFRC`](@ref) is,
+while the surfaces of that equilibrium with a label below about ``-2.376 \\cdot 10^{-4}`` are closed.
+An angle `θ` without a point on an open surface throws an `ArgumentError`.
 """
 function flux_surface(::Real, ::Real, ::Real, equ::AnalyticEquilibrium)
     _no_flux_function("flux_surface", equ)
@@ -79,6 +79,11 @@ the flux surface with the [`flux_label`](@ref) `ψ`.
 The toroidal angle counts counter-clockwise seen from above. The poloidal angle counts clockwise
 about the axis in the half-plane with ``R`` to the right and ``z`` up, so that (minor radius,
 poloidal angle, toroidal angle) is right-handed.
+
+These two angles need a magnetic axis that runs once around the ``z`` axis. For any other axis, such as
+the one of [`CubicVacuumEquilibrium`](@ref), ``ι`` is the linking number of a closed field line with the
+axis, divided by the number of turns that the line makes along the axis. Both curves have the direction
+of ``\mathbf{B}``. Where the first definition applies, this one gives the same number with the same sign.
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
 function. For [`ShearedTransformEquilibrium`](@ref) it is a ratio of two integrals, and an

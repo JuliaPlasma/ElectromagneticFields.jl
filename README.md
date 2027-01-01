@@ -66,6 +66,7 @@ E♭(perturbed, 0.0, [0.5, 0.5, 0.125])
 - **Axisymmetric tokamak equilibria**: Cartesian (`AxisymmetricTokamakCartesianEquilibrium`), cylindrical (`AxisymmetricTokamakCylindricalEquilibrium`), and toroidal (`AxisymmetricTokamakToroidalEquilibrium`) charts, plus a toroidal variant in a gauge regular on the magnetic axis (`AxisymmetricTokamakToroidalRegularizationEquilibrium`), with ITER presets (`AxisymmetricTokamakCartesianITER`, `AxisymmetricTokamakCylindricalITER`, `AxisymmetricTokamakToroidalITER`).
 - **Solov'ev Grad–Shafranov equilibria**: smooth (`SolovevEquilibrium`), single X-point (`SolovevXpointEquilibrium`), double X-point (`SolovevDoubleXpointEquilibrium`), and symmetric (`SolovevSymmetricEquilibrium`), with ITER, NSTX, and FRC presets (`SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevEquilibriumFRC`, `SolovevXpointEquilibriumITER`, `SolovevXpointEquilibriumNSTX`, `SolovevDoubleXpointEquilibriumNSTX`).
 - **Exact three-dimensional MHD equilibria with pressure**: constant (`ConstantTransformEquilibrium`) and sheared (`ShearedTransformEquilibrium`) rotational transform.
+- **Exact vacuum field with nested toroidal flux surfaces**: `CubicVacuumEquilibrium`, without a symmetry direction and with the rotational transform −1, in the coordinates of its field lines.
 - **Penning traps**: uniform (`PenningTrapUniformEquilibrium`), magnetic bottle (`PenningTrapBottleEquilibrium`), and asymmetric (`PenningTrapAsymmetricEquilibrium`) configurations.
 - **Other analytical fields**: Arnold–Beltrami–Childress (`ABCEquilibrium`), magnetic dipole (`DipoleField`), quadratic potentials (`QuadraticPotentialsField`), singular field (`SingularEquilibrium`), symmetric quadratic field (`SymmetricQuadraticEquilibrium`), and theta pinch (`ThetaPinchEquilibrium`).
 - **Perturbations**: `EzCosZPerturbation` (1D Cartesian electrostatic perturbation), combined with any equilibrium on a matching chart via `FieldFunctions(equ, pert)` with volume-element (`J`) and metric consistency checks.
@@ -83,7 +84,7 @@ Every field and chart accessor returns a scalar or a `StaticArrays` tensor follo
 
 Metadata and container accessors return the corresponding stored values (`NamedTuple`, `Int`, `SVector{3, Bool}`, or field objects): `functions`, `parameters`, `coordinates`, `orientation`, `periodic`, `equilibrium`, `perturbation`.
 
-The exact three-dimensional and the Solov'ev equilibria also have functions of the magnetic flux: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`, `flux_surface`, and `rotational_transform`.
+The exact three-dimensional equilibria, the exact vacuum field and the Solov'ev equilibria also have functions of the magnetic flux: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`, `flux_surface`, and `rotational_transform`.
 Not every one of these equilibria has all of them.
 
 ### Plotting
@@ -101,6 +102,7 @@ plot_equilibrium(SolovevEquilibriumITER())
 
 Custom fields subtype `CartesianEquilibrium` or `AnalyticEquilibrium` (and perturbations subtype `CartesianPerturbation` or `AnalyticPerturbation` under `ElectromagneticField` / `AnalyticField` / `CartesianField`).
 For Cartesian charts, custom types extend the unexported covariant vector potential methods (`ElectromagneticFields.A₁`, `A₂`, `A₃`) and optionally `φ`, written generically for symbolic tracing and paired with a symbolic-compatible parametric constructor (or a custom `symbolic_copy` method); curvilinear charts also supply the coordinate maps, metric, `J`, `orientation`, and `periodic`.
+A chart without an inverse in closed form subtypes `MappedEquilibrium` and supplies its map alone: every quantity then comes from automatic differentiation (via ForwardDiff.jl) in place of a symbolic trace, and `from_cartesian` inverts the map numerically inside the plasma boundary.
 See the *Adding a Field* section of the [Code Generation](https://juliaplasma.github.io/ElectromagneticFields.jl/stable/generation/) guide for the constructor and symbolic-method requirements.
 
 Generated code is keyed by field type rather than parameter values and cached across calls (`clear_field_cache!()` resets the cache after interactive method redefinitions; `cache = false` bypasses it, and `cse = false` disables common subexpression elimination).
@@ -111,6 +113,7 @@ Downstream packages can precompile fixed or custom fields into their own package
 - Antoine J. Cerfon, Jeffrey P. Freidberg. "One size fits all" analytic solutions to the Grad–Shafranov equation. [Physics of Plasmas 17, 032502, 2010](https://doi.org/10.1063/1.3328818).
 - Opal Issan, Jonathan Citrin, Matt Landreman, Brendan Tracey. Analytic non-axisymmetric 3D MHD equilibria without stellarator symmetry. [arXiv:2610.07304, 2026](https://arxiv.org/abs/2610.07304).
 - Matt Landreman. Analytic toroidal 3D MHD equilibria and steady Euler flows with invariant surfaces. [arXiv:2609.26742, 2026](https://arxiv.org/abs/2609.26742).
+- Omar E. López. Exact nonsymmetric vacuum magnetic field with nested toroidal flux surfaces and nonzero rotational transform. [arXiv:2610.29921, 2026](https://arxiv.org/abs/2610.29921).
 - Patrick J. McCarthy. Analytical solutions to the Grad–Shafranov equation for tokamak equilibrium with dissimilar source functions. [Physics of Plasmas 6, 3554, 1999](https://doi.org/10.1063/1.873630).
 - Yanyan Shi, Yajuan Sun, Yulei Wang, Jian Liu. Study of adaptive symplectic methods for simulating charged particle dynamics. [Journal of Computational Dynamics 6, 429-448, 2019](https://doi.org/10.3934/jcd.2019022).
 

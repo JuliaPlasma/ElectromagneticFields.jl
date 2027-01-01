@@ -2,7 +2,7 @@
 
 ElectromagneticFields.jl provides a collection of analytically known electromagnetic fields.
 Each of them is a type taking the parameters of the field, from which `FieldFunctions`
-generates the evaluation routines — see
+makes the evaluation routines — see
 [Usage](../usage.md) for the general workflow, [Coordinates](../coordinates.md) for the charts
 listed below, [Fields](../fields.md) for the field quantities each of them provides, and
 [Plotting](../plotting.md) for how the figures on the following pages are made.
@@ -15,6 +15,7 @@ listed below, [Fields](../fields.md) for the field quantities each of them provi
 | [Axisymmetric Tokamak (Toroidal)](@ref) | ``(r,\theta,\phi)`` | the same field in toroidal coordinates |
 | [Dipole](@ref) | ``(x,y,z)`` | magnetic dipole |
 | [Exact Three-Dimensional Equilibria](@ref) | ``(x,y,z)`` | two MHD equilibria with pressure and no symmetry direction |
+| [Exact Vacuum Field from a Cubic](@ref) | ``(\lambda,\beta,\varphi)`` | vacuum field with nested flux surfaces and no symmetry direction |
 | [Penning Traps](@ref) | ``(x,y,z)`` | three Penning trap configurations |
 | [Quadratic Potentials](@ref) | ``(x,y,z)`` | electromagnetic field with quadratic potentials |
 | [Singular Field](@ref) | ``(x,y,z)`` | magnetic field diverging on the axis |

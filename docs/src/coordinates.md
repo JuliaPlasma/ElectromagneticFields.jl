@@ -27,7 +27,10 @@ volume element `J`, the orientation, and optionally the bounds `minx¹` … `max
 domain. Everything not overloaded falls back to a cartesian default: identity metric, infinite
 range, positive orientation.
 
-Five charts are in use:
+A chart can also be given by its map alone, as a [`MappedEquilibrium`](@ref). Then the metric, the volume
+element and the inverse are computed from the map; see [Charts Given by Their Map](@ref).
+
+Six charts are in use:
 
 | chart | ``(\xi^1, \xi^2, \xi^3)`` | metric ``g_{ij}`` | ``J`` | orientation |
 |:--|:--|:--|:--|:--:|
@@ -36,6 +39,7 @@ Five charts are in use:
 | `AxisymmetricTokamakToroidal` | ``(r, \theta, \phi)`` | ``\mathrm{diag}(1, r^2, R^2)`` | ``r R`` | ``-1`` |
 | `AxisymmetricTokamakToroidalRegularization` | ``(r, \theta, \phi)`` | ``\mathrm{diag}(1, r^2, R^2)`` | ``r R`` | ``-1`` |
 | `AbstractSolovevEquilibrium` | ``(R/R_0, Z/R_0, \phi)`` | ``\mathrm{diag}(R_0^2, R_0^2, R^2)`` | ``R R_0^2`` | ``-1`` |
+| [`CubicVacuumEquilibrium`](@ref) | ``(\lambda, \beta, \varphi)`` | from the map, not diagonal | ``B_0^2 / (2 \lambda \|\mathbf{B}\|^2)`` | ``+1`` |
 
 Note that `SolovevSymmetric` is a cartesian equilibrium despite its name, and that the Solov'ev
 chart coordinates are dimensionless, which is where the factors of ``R_0^2`` in its metric come
@@ -198,7 +202,8 @@ Summarising the notation:
 
 `J` is the volume element ``\sqrt{|g|} = |\det DF|``. It is not computed from the metric but
 declared by the chart, so that the generated expressions stay in the closed form the chart author
-intended rather than passing through a symbolic square root.
+intended rather than passing through a symbolic square root. A [`MappedEquilibrium`](@ref) declares no
+`J`: there it is ``|\det DF|``, computed from the map.
 
 Being an absolute value, `J` says nothing about handedness, and handedness matters: the Hodge star
 that turns the magnetic two-form into a one-form, and the cross product used to build the
@@ -208,7 +213,7 @@ perpendicular frame, both need the *signed* determinant
 \det DF = \mathrm{orientation} \cdot J .
 ```
 
-Four of the five charts above are left-handed, because the toroidal angle sits in the third slot
+Four of the six charts above are left-handed, because the toroidal angle sits in the third slot
 where the right-handed ordering would put the second poloidal coordinate — ``(R, Z, \phi)`` rather
 than ``(R, \phi, Z)``. This is not a corner case, and getting it wrong has no visible symptom other
 than a magnetic field pointing the wrong way. Each equilibrium therefore declares its handedness
@@ -246,3 +251,7 @@ generator asserts that the two agree on `J` and `g`.
 The consistency of a new chart is checked by the test suite, which asserts
 ``J = \sqrt{\det(DF^T DF)}`` and ``\det DF = \mathrm{orientation} \cdot J`` for every equilibrium,
 so a chart whose metric, volume element and handedness do not fit together fails immediately.
+
+A chart without an inverse in closed form, or with a map that is too long for the symbolic trace, is a
+subtype of [`MappedEquilibrium`](@ref). It needs the map, `orientation` if the chart is left-handed, and
+`periodic`. [Charts Given by Their Map](@ref) lists the methods and describes the numerical inverse.

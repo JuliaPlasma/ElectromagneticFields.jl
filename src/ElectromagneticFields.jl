@@ -8,6 +8,7 @@ using StaticArrays
 using Symbolics
 
 import ConstructionBase
+import ForwardDiff
 import NaNMath
 
 import GeometricBase: functions, parameters, periodic
@@ -50,12 +51,17 @@ export flux_label, boundary_label, pressure, rotational_transform, magnetic_axis
 
 include("analytic/flux_functions.jl")
 
+export MappedEquilibrium
+
+include("analytic/mapped_field.jl")
+
 export ABCEquilibrium
 export AxisymmetricTokamakCartesianEquilibrium, AxisymmetricTokamakCartesianITER
 export AxisymmetricTokamakCylindricalEquilibrium, AxisymmetricTokamakCylindricalITER
 export AxisymmetricTokamakToroidalEquilibrium, AxisymmetricTokamakToroidalITER
 export AxisymmetricTokamakToroidalRegularizationEquilibrium
 export ConstantTransformEquilibrium, ShearedTransformEquilibrium
+export CubicVacuumEquilibrium
 export DipoleField
 export EzCosZPerturbation
 export PenningTrapAsymmetricEquilibrium
@@ -77,6 +83,7 @@ include("analytic/axisymmetric_tokamak_cartesian.jl")
 include("analytic/axisymmetric_tokamak_cylindrical.jl")
 include("analytic/axisymmetric_tokamak_toroidal.jl")
 include("analytic/axisymmetric_tokamak_toroidal_regularization.jl")
+include("analytic/cubic_vacuum.jl")
 include("analytic/dipole.jl")
 include("analytic/exact_3d.jl")
 include("analytic/ezcosz.jl")
@@ -111,7 +118,7 @@ include("plots.jl")
 # `@setup_workload` code runs during precompilation, but PrecompileTools does not put it into the
 # package image, so an equilibrium constructed there is compiled afresh in every session. The two
 # placements measure 0.06 s and 0.70 s in a fresh process, at the same precompilation cost, for the
-# twenty equilibria other than the two exact three-dimensional ones.
+# twenty equilibria other than the two exact three-dimensional ones and the `CubicVacuumEquilibrium`.
 #
 # Every Solov'ev preset is named, not one per type. Four of them repeat the two ITER presets'
 # types, so the generated code is a cache hit for them, but each preset is its own function and
@@ -124,6 +131,10 @@ include("plots.jl")
 # paid once per version. The two exact three-dimensional equilibria have much longer expressions, and
 # double it. A downstream package can do the same for a field of its own; see
 # `@precompilable_fields`.
+#
+# A `MappedEquilibrium` has no trace and no entry in the cache. What it costs in a fresh session is the
+# compilation of its nested derivatives, which the workload puts into the image as well. Its inverse
+# exists inside the boundary only, so the workload gives it a cartesian point from there.
 @setup_workload begin
     ξ = [0.5, 0.5, 0.5]
 
@@ -135,6 +146,7 @@ include("plots.jl")
             AxisymmetricTokamakToroidalRegularizationEquilibrium(),
             ConstantTransformEquilibrium(),
             ShearedTransformEquilibrium(),
+            CubicVacuumEquilibrium(),
             DipoleField(),
             PenningTrapUniformEquilibrium(),
             PenningTrapBottleEquilibrium(),
@@ -153,8 +165,11 @@ include("plots.jl")
 
         for equ in equilibria
             field = FieldFunctions(equ)
+            x = equ isa MappedEquilibrium ?
+                Vector(to_cartesian(field, 0.0, magnetic_axis(0.5, equ))) : ξ
             for name in FIELD_FUNCTION_NAMES
-                getfield(@__MODULE__, name)(field, 0.0, ξ)
+                getfield(@__MODULE__, name)(
+                    field, 0.0, name === :from_cartesian ? x : ξ)
             end
             parameters(field)
             coordinates(field)

@@ -183,6 +183,7 @@ pressure(FieldFunctions(equ), t, x)
 |:--|:-:|:-:|:-:|:-:|
 | `ConstantTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `ShearedTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
+| `CubicVacuumEquilibrium` | ✓ | ✓, it is 0 | ✓ | ✓ |
 | `SolovevEquilibrium` | ✓ | for ``\alpha = 0`` | ✓ | |
 | `SolovevXpointEquilibrium` | ✓ | for ``\alpha = 0`` | | |
 
@@ -201,7 +202,7 @@ flux_surface
 
 ## Handing a Field to a Solver
 
-A `FieldFunctions` is an ordinary immutable value, and every accessor is type-stable and
+A `FieldFunctions` is an ordinary immutable value, and its accessors are type-stable and
 allocation-free, so it can be stored in the `parameters` of a `GeometricEquations` problem and
 used from inside the vector field. This is the intended way to write an equation that depends on
 a field:
@@ -226,7 +227,8 @@ recompilation of the problem.
 Two properties make this practical:
 
 * **No allocations.** Every generic returns a `StaticArray` or a scalar, whatever container the
-  coordinates arrive in.
+  coordinates arrive in. The exception is `from_cartesian` of a [`MappedEquilibrium`](@ref), which
+  solves the equations of the map and allocates.
 * **Type stability.** Every quantity of one field returns the same element type, `float` of the
   coordinates' own type, whether or not its expression happens to mention the coordinates.
 

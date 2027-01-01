@@ -3,6 +3,8 @@ using CairoMakie
 using ElectromagneticFields
 using Test
 
+include("helpers/cubic_vacuum_paper.jl")
+
 # One instance of every equilibrium that has a plotting method. Loading CairoMakie above is what
 # brings the extension into scope, so this testset doubles as a check that it is found at all.
 const plot_equilibria = (
@@ -234,12 +236,43 @@ end
         end
     end
 
-    # the two exact equilibria have this picture as their default one
-    for equ in (equ, ShearedTransformEquilibrium())
+    # the exact three-dimensional fields have this picture as their default one
+    for equ in (equ, ShearedTransformEquilibrium(), CubicVacuumEquilibrium())
         fig = plot_equilibrium(equ; opts..., colorbar = false)
         @test figuresize(fig) == (800, 600)
         @test length(surfaces(axis3(fig))) == 3
         ax = plot_equilibrium!(Makie.Figure()[1, 1], equ; opts..., cut = nothing)
         @test ax isa Makie.Axis3 && length(surfaces(ax)) == 1
     end
+end
+
+# The points and the colours are those of the formulas of the paper. The inverse map has no value at
+# a vertex of the boundary that single precision rounds outwards, so no test here needs it.
+@testset "$(rpad("Flux surfaces: CubicVacuumEquilibrium",60))" begin
+    equ = CubicVacuumEquilibrium()
+    nθ, nζ = 17, 25
+    θ, φ = range(0, 2π; length = nθ), range(1.2, 2π; length = nζ)
+    at(p, i, j) = Float64[p[k][][i, j] for k in 1:3]
+
+    ax = plot_flux_surfaces!(
+        Makie.Figure()[1, 1], equ; labels = (1.0, 0.3), cut = (0.0, 1.2),
+        lines = 2, nsteps = 200, nθ, nζ)
+    sheets = surfaces(ax)
+    @test length(sheets) == 4 && length(curves(ax)) == 2
+    for (p, ψ) in zip(sheets, (0.3, 1.0)), i in 1:nθ, j in 1:nζ
+        ξ = cubic_surface(ψ, θ[i], φ[j])
+        @test at(p, i, j) ≈ cubic_map(ξ) atol = 1E-6
+        @test p.color[][i, j] ≈ norm(cubic_field(ξ)) rtol = 1E-6
+    end
+    for (p, ζ) in zip(sheets[3:4], (1.2, 2π)), i in 1:nθ
+
+        @test at(p, i, 1) ≈ cubic_map([0.15, 0.02, ζ]) atol = 1E-6
+        @test at(p, i, size(p[1][], 2)) ≈ cubic_map(cubic_surface(1.0, θ[i], ζ)) atol = 1E-6
+    end
+
+    # the whole surface is closed in both angles
+    whole = only(surfaces(plot_flux_surfaces!(
+        Makie.Figure()[1, 1], equ; cut = nothing, nθ, nζ)))
+    @test all(i -> at(whole, i, 1) ≈ at(whole, i, nζ), 1:nθ)
+    @test all(j -> at(whole, 1, j) ≈ at(whole, nθ, j), 1:nζ)
 end

@@ -18,8 +18,9 @@ function ``\psi``, whose contours are the flux surfaces — that is the third co
 Solov'ev equilibrium draws the plasma boundary on top in red; it is the only one that does. For the
 remaining fields defined in cartesian coordinates the plot shows one panel per component of the
 vector potential, and for the ABC field the absolute value of the magnetic field in the three
-mid-planes. The two [exact three-dimensional equilibria](analytic/exact_3d.md) show a flux surface in
-three dimensions, as described in [Flux Surfaces in Three Dimensions](@ref).
+mid-planes. The two [exact three-dimensional equilibria](analytic/exact_3d.md) and the
+[exact vacuum field](analytic/cubic_vacuum.md) show a flux surface in three dimensions, as described in
+[Flux Surfaces in Three Dimensions](@ref).
 
 
 ## Adjusting the Plot
@@ -97,7 +98,8 @@ fig
 
 `plot_flux_surfaces` draws flux surfaces as they lie in space, with ``|B|`` as colour. It needs the
 [Flux Functions](@ref) of the equilibrium, which the two
-[exact three-dimensional equilibria](analytic/exact_3d.md) and the smooth Solov'ev equilibrium have:
+[exact three-dimensional equilibria](analytic/exact_3d.md), the
+[exact vacuum field](analytic/cubic_vacuum.md) and the smooth Solov'ev equilibrium have:
 
 ```@example plotting
 equ = SolovevEquilibriumITER()
