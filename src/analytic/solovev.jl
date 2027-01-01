@@ -173,7 +173,7 @@ Parameters:
 `ζ` is the toroidal angle ``\phi``. [`pressure`](@ref) is defined for ``\alpha = 0`` only, and
 throws an `ArgumentError` otherwise.
 
-[`SolovevEquilibriumITER`](@ref),[`SolovevEquilibriumNSTX`](@ref) and
+[`SolovevEquilibriumITER`](@ref), [`SolovevEquilibriumNSTX`](@ref) and
 [`SolovevEquilibriumFRC`](@ref) return this equilibrium with published parameters.
 """
 struct SolovevEquilibrium{T <: Number} <: AbstractSolovevEquilibrium

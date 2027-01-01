@@ -59,7 +59,9 @@ The point with the poloidal angle `θ` and the toroidal angle `ζ` on the flux s
 definition depends on the equilibrium, and the documentation of each type gives it.
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
-function. A surface between the boundary and the last surface of the field is allowed.
+function. [`ConstantTransformEquilibrium`](@ref) and [`ShearedTransformEquilibrium`](@ref) also have
+the surfaces between the boundary and the last surface of the field. [`SolovevEquilibrium`](@ref) has
+none beyond the boundary.
 """
 function flux_surface(::Real, ::Real, ::Real, equ::AnalyticEquilibrium)
     _no_flux_function("flux_surface", equ)
