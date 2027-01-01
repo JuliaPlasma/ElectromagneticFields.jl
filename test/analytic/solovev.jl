@@ -240,7 +240,7 @@ end
             @test all(f -> all(isfinite, f(field, 0, ξ)),
                 (A♭, DA♭, DDA♭, B♭, DB♭, DB, DDB, b♭, Db♭, DDb♭, a♭, c♭))
 
-            # The poloidal field is the one of ψ alone: √g Bˣ = -∂ψ/∂y and √g Bʸ = ∂ψ/∂x with the
+            # The poloidal field is the one of ψ alone: √g Bˣ = ∂ψ/∂y and √g Bʸ = -∂ψ/∂x with the
             # signed √g = -x R₀³, and A₂ has no term with α.
             ∂ψ = DA♭(field, 0, ξ)[3, :]
             @test B♭(field, 0, ξ)[1:2] ≈ [-∂ψ[2], ∂ψ[1]] / (ξ[1] * equ.R₀) rtol = 1E-12
