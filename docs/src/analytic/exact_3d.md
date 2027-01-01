@@ -457,10 +457,11 @@ The real part of the arctangent is between ``- \pi / 2`` and ``\pi / 2``, so thi
 ``S < \pi / 2`` only. ``\delta`` is the smaller one of the two distances from the real axis.
 
 *Number of points.* The code takes ``n \ge \ln (4 / \varepsilon) / \delta`` with the unit
-``\varepsilon`` of the number type. In a scan of 20000 random parameter sets the relative error of
-either mean value was at most ``4 e^{-n \delta}``, so the error is of the order of the rounding. The
-strips shrink next to ``\psi = 1/2``, where ``k' \to 0``, and for a large ``\epsilon``. There the
-integrands have narrow peaks, ``n`` grows, and the code throws an error for ``n \ge 2^{20}``.
+``\varepsilon`` of the number type. In a scan of 20000 random parameter sets, which
+`scripts/scan_rotational_transform_quadrature.jl` repeats, the relative error of either mean value was
+at most ``4 e^{-n \delta}``, so the error is of the order of the rounding. The strips shrink
+next to ``\psi = 1/2``, where ``k' \to 0``, and for a large ``\epsilon``. There the integrands have
+narrow peaks, ``n`` grows, and the code throws an error for ``n \ge 2^{20}``.
 
 The code does not compare two grids instead, because their agreement is no evidence. For
 ``\epsilon = 400``, ``S = 7/2``, ``\tau_1 = - 100 \sin (\pi / 16)`` and ``\psi = 1/10`` the rules with 32

@@ -16,7 +16,7 @@ e.g. `CairoMakie` or `GLMakie`) needs to be loaded for these methods to exist:
 using CairoMakie
 using ElectromagneticFields
 
-plot_equilibrium(Solovev.ITER())
+plot_equilibrium(SolovevEquilibriumITER())
 ```
 
 Which quantity is shown depends on the equilibrium. For the tokamak and Solov'ev
@@ -56,8 +56,8 @@ using CairoMakie
 using ElectromagneticFields
 
 fig = Figure(size = (1200, 400))
-plot_equilibrium!(fig[1,1], Solovev.ITER())
-plot_equilibrium!(fig[1,2], Solovev.NSTX(); xlims = (0.05, 2.3), ylims = (-2.25, +2.25))
+plot_equilibrium!(fig[1,1], SolovevEquilibriumITER())
+plot_equilibrium!(fig[1,2], SolovevEquilibriumNSTX(); xlims = (0.05, 2.3), ylims = (-2.25, +2.25))
 fig
 ```
 
