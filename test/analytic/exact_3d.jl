@@ -233,6 +233,14 @@ end
             @test all(isfinite, flux_surface(ψ, θ, ζ, equ))
         end
     end
+
+    # The limits themselves have no surface. Both are exact numbers here, and next to 1/4 the
+    # rounding of these two angles makes the inner root of the closed form negative.
+    symmetric = ConstantTransformEquilibrium(0.0, 0.0, 0.1)
+    for (equ, limit) in ((symmetric, 0.25), (sheared, 0.5))
+        @test_throws r"^ArgumentError: .* has no flux surface" flux_surface(limit, 0.1, 0.2, equ)
+    end
+    @test all(isfinite, flux_surface(prevfloat(0.25), 3.2, 2.7, symmetric))
 end
 
 @testset "$(rpad("Points outside the surfaces", 60))" begin
