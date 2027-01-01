@@ -415,6 +415,10 @@ It throws an `ArgumentError`
 * for a point with a component that is not finite, and
 * for an equilibrium without one of the four flux functions, as `MyTorus` above.
 
+It can also refuse a point inside the boundary where the derivative is singular up to rounding, that is
+where the condition number of ``DF`` comes within a few orders of magnitude of the inverse of the machine
+epsilon.
+
 With the flux functions the inverse exists. Here the surfaces are ``X^2 + Y^2 = \psi``, and the boundary
 is the one with the label 1/4:
 
