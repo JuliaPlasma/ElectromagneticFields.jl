@@ -505,7 +505,7 @@ function cutazimuth(equ, field, ζ)
     atan(x[2], x[1])
 end
 
-# The exact three-dimensional equilibria
+# The exact three-dimensional equilibria and the exact vacuum field
 
 const Exact3D = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium,
     CubicVacuumEquilibrium}
