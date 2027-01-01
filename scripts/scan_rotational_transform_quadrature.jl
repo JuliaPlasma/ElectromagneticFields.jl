@@ -25,8 +25,6 @@ using Random
 
 const FACTOR = 4
 const NSETS = 20000
-# parameter sets that need more points than this for the reference value are left out
-const NMAX = 20000
 
 trapezoidal(f, n) = sum(i -> f(2π * i / n), 1:n) / n
 
@@ -52,20 +50,13 @@ function integrands((; ψ, ϵ, S, τ₁))
     (toroidal = (toroidal, asinh(2 * asin(k′) / ϵ)), poloidal = (poloidal, poloidal_strip))
 end
 
-"""
-The largest error / exp(-n δ) of each integral, with the strips multiplied by `widening`, and the
-number of integrals that were compared.
-"""
+"The largest error / exp(-n δ) of each integral, with the strips multiplied by `widening`."
 function scan(widening)
     rng = Xoshiro(11)
     largest = Dict(:toroidal => 0.0, :poloidal => 0.0)
-    compared = Dict(:toroidal => 0, :poloidal => 0)
     for _ in 1:NSETS
         for (name, (f, strip)) in pairs(integrands(random_parameters(rng)))
-            m = ceil(Int, 45 / strip)
-            m > NMAX && continue
-            compared[name] += 1
-            reference = trapezoidal(f, m)
+            reference = trapezoidal(f, ceil(Int, 45 / strip))
             δ = widening * strip
             for target in (1e-1, 1e-3, 1e-6)
                 n = ceil(Int, log(1 / target) / δ)
@@ -77,14 +68,13 @@ function scan(widening)
             end
         end
     end
-    largest, compared
+    largest
 end
 
-function report(title, (largest, compared))
-    println(title)
+function report(title, largest)
+    println(title, ", ", NSETS, " parameter sets")
     for name in (:toroidal, :poloidal)
-        println("  ", rpad(name, 10), "largest factor ", round(largest[name]; digits = 2),
-            " in ", compared[name], " of ", NSETS, " parameter sets")
+        println("  ", rpad(name, 10), "largest factor ", round(largest[name]; digits = 2))
     end
     largest
 end
