@@ -424,7 +424,7 @@ function crosssection(equ, ψ, θ, ζ; nr = 17)
     axis = magnetic_axis(ζ, equ)
     ψ₀ = flux_label(axis, equ)
     # the label grows with the square of the distance from the axis
-    labels = [min(ψ₀ + r^2 * (ψ - ψ₀), ψ) for r in range(0, 1; length = nr)]
+    labels = [ψ₀ + r^2 * (ψ - ψ₀) for r in range(0, 1; length = nr)]
     [j == 1 ? axis : flux_surface(labels[j], t, ζ, equ) for t in θ, j in 1:nr]
 end
 
