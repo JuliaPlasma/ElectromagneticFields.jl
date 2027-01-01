@@ -108,7 +108,7 @@ with
 \psi_{2} &= x^2 , \\
 \psi_{3} &= y^2 - x^2 \, \ln x , \\
 \psi_{4} &= x^4 - 4 x^2 y^2 , \\
-\psi_{5} &= 2 y^4 9 y^2 x^2 + 3 x^4 \, \ln x - 12 x^2 y^2 \, \ln x , \\
+\psi_{5} &= 2 y^4 - 9 y^2 x^2 + 3 x^4 \, \ln x - 12 x^2 y^2 \, \ln x , \\
 \psi_{6} &= x^6 - 12 x^4 y^2 + 8 x^2 y^4 , \\
 \psi_{7} &= 8 y^6 - 140 y^4 x^2 + 75 y^2 x^4 - 15 x^6 \, \ln x + 180 x^4 y^2 \, \ln x - 120 x^2 y^4 \, \ln x .
 \end{aligned}
@@ -200,7 +200,7 @@ end
 
 function SolovevEquilibrium(R₀::T, B₀::T, ϵ::T, κ::T, δ::T, α::T) where {T <: Number}
     n = 7
-    A = zeros(n, n + 1)
+    A = zeros(T, n, n + 1)
 
     Symbolics.@variables x₁ x₂ x₃
     x = [x₁, x₂, x₃]
@@ -338,7 +338,7 @@ with
 \psi_{2}  &= x^2 , \\
 \psi_{3}  &= y^2 - x^2 \, \ln x , \\
 \psi_{4}  &= x^4 - 4 x^2 y^2 , \\
-\psi_{5}  &= 2 y^4 9 y^2 x^2 + 3 x^4 \, \ln x - 12 x^2 y^2 \, \ln x , \\
+\psi_{5}  &= 2 y^4 - 9 y^2 x^2 + 3 x^4 \, \ln x - 12 x^2 y^2 \, \ln x , \\
 \psi_{6}  &= x^6 - 12 x^4 y^2 + 8 x^2 y^4 , \\
 \psi_{7}  &= 8 y^6 - 140 y^4 x^2 + 75 y^2 x^4 - 15 x^6 \, \ln x + 180 x^4 y^2 \, \ln x - 120 x^2 y^4 \, \ln x , \\
 \psi_{8}  &= y , \\
@@ -441,7 +441,7 @@ end
 function SolovevXpointEquilibrium(
         R₀::T, B₀::T, ϵ::T, κ::T, δ::T, α::T, xsep::T, ysep::T) where {T <: Number}
     n = 12
-    A = zeros(n, n + 1)
+    A = zeros(T, n, n + 1)
 
     Symbolics.@variables x₁ x₂ x₃
     x = [x₁, x₂, x₃]
@@ -493,7 +493,7 @@ coefficients are zero.
 function SolovevDoubleXpointEquilibrium(
         R₀::T, B₀::T, ϵ::T, κ::T, δ::T, α::T, xsep::T, ysep::T) where {T <: Number}
     n = 7
-    A = zeros(n, n + 1)
+    A = zeros(T, n, n + 1)
 
     Symbolics.@variables x₁ x₂ x₃
     x = [x₁, x₂, x₃]
@@ -517,7 +517,7 @@ function SolovevDoubleXpointEquilibrium(
                   _solovev_eval(_solovev_derivative(ψ[i], x[1]), x[1] => 1 - ϵ, x[2] => 0)
     end
 
-    c = vcat(A[1:n, 1:n] \ A[1:n, n + 1], zeros(5))
+    c = vcat(A[1:n, 1:n] \ A[1:n, n + 1], zeros(T, 5))
 
     SolovevXpointEquilibrium{T}(R₀, B₀, ϵ, κ, δ, α, xsep, ysep, c)
 end
