@@ -52,3 +52,16 @@ maxx³(ξ::AbstractVector{T}, equ::AbstractSolovevEquilibrium) where {T} = T(2π
 
 # (R/R₀, Z/R₀, ϕ) is the cylindrical chart, so the toroidal angle alone is periodic.
 GeometricBase.periodic(::AbstractSolovevEquilibrium) = SVector(false, false, true)
+
+# The constructors impose ψ = 0 on the plasma boundary.
+flux_label(ξ::AbstractVector, equ::AbstractSolovevEquilibrium) = A₃(ξ, equ)
+boundary_label(equ::AbstractSolovevEquilibrium) = zero(equ.R₀)
+
+# J × B = c ∇ψ with c = -((1 - α) + α/x²)/R₀⁴, because the covariant toroidal component of B is
+# constant. A pressure is a function of ψ alone, so it exists for α = 0 only.
+function _pressure_slope(equ::AbstractSolovevEquilibrium)
+    iszero(equ.α) || throw(ArgumentError(
+        "pressure is not defined for $(typeof(equ)) with α = $(equ.α): its toroidal field is " *
+        "in force balance with a pressure for α = 0 only"))
+    -1 / equ.R₀^4
+end

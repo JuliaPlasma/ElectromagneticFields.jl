@@ -7,6 +7,9 @@ if "core" in GROUPS
     @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
     @safetestset "JET" include("quality/jet.jl")
     @safetestset "Plots" include("plots.jl")
+    @safetestset "Flux functions" include("analytic/flux_functions.jl")
+    @safetestset "Solov'ev flux functions" include("analytic/solovev.jl")
+    @safetestset "Exact 3D equilibria" include("analytic/exact_3d.jl")
 end
 if "slow" in GROUPS
     @safetestset "Analytic equilibria" include("analytic/equilibria.jl")

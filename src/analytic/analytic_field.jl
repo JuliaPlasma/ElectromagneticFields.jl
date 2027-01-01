@@ -109,8 +109,9 @@ the right-handed ordering would put the second poloidal coordinate.
 
 Concretely: `AxisymmetricTokamakCartesianEquilibrium`, `SolovevSymmetricEquilibrium`,
 `ThetaPinchEquilibrium`, `DipoleField`, `ABCEquilibrium`, `SingularEquilibrium`,
-`SymmetricQuadraticEquilibrium`, `QuadraticPotentialsField` and the three Penning traps are
-right-handed; `AxisymmetricTokamakCylindricalEquilibrium`, `AxisymmetricTokamakToroidalEquilibrium`,
+`SymmetricQuadraticEquilibrium`, `QuadraticPotentialsField`, `ConstantTransformEquilibrium`,
+`ShearedTransformEquilibrium` and the three Penning traps are right-handed;
+`AxisymmetricTokamakCylindricalEquilibrium`, `AxisymmetricTokamakToroidalEquilibrium`,
 `AxisymmetricTokamakToroidalRegularizationEquilibrium` and every Solov'ev equilibrium other than
 `SolovevSymmetricEquilibrium` (which is a cartesian chart despite the name) are left-handed.
 

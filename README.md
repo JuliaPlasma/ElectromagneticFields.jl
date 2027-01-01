@@ -65,6 +65,7 @@ E♭(perturbed, 0.0, [0.5, 0.5, 0.125])
 
 - **Axisymmetric tokamak equilibria**: Cartesian (`AxisymmetricTokamakCartesianEquilibrium`), cylindrical (`AxisymmetricTokamakCylindricalEquilibrium`), and toroidal (`AxisymmetricTokamakToroidalEquilibrium`) charts, plus a toroidal variant in a gauge regular on the magnetic axis (`AxisymmetricTokamakToroidalRegularizationEquilibrium`), with ITER presets (`AxisymmetricTokamakCartesianITER`, `AxisymmetricTokamakCylindricalITER`, `AxisymmetricTokamakToroidalITER`).
 - **Solov'ev Grad–Shafranov equilibria**: smooth (`SolovevEquilibrium`), single X-point (`SolovevXpointEquilibrium`), double X-point (`SolovevDoubleXpointEquilibrium`), and symmetric (`SolovevSymmetricEquilibrium`), with ITER, NSTX, and FRC presets (`SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevEquilibriumFRC`, `SolovevXpointEquilibriumITER`, `SolovevXpointEquilibriumNSTX`, `SolovevDoubleXpointEquilibriumNSTX`).
+- **Exact three-dimensional MHD equilibria with pressure**: constant (`ConstantTransformEquilibrium`) and sheared (`ShearedTransformEquilibrium`) rotational transform.
 - **Penning traps**: uniform (`PenningTrapUniformEquilibrium`), magnetic bottle (`PenningTrapBottleEquilibrium`), and asymmetric (`PenningTrapAsymmetricEquilibrium`) configurations.
 - **Other analytical fields**: Arnold–Beltrami–Childress (`ABCEquilibrium`), magnetic dipole (`DipoleField`), quadratic potentials (`QuadraticPotentialsField`), singular field (`SingularEquilibrium`), symmetric quadratic field (`SymmetricQuadraticEquilibrium`), and theta pinch (`ThetaPinchEquilibrium`).
 - **Perturbations**: `EzCosZPerturbation` (1D Cartesian electrostatic perturbation), combined with any equilibrium on a matching chart via `FieldFunctions(equ, pert)` with volume-element (`J`) and metric consistency checks.
@@ -82,9 +83,12 @@ Every field and chart accessor returns a scalar or a `StaticArrays` tensor follo
 
 Metadata and container accessors return the corresponding stored values (`NamedTuple`, `Int`, `SVector{3, Bool}`, or field objects): `functions`, `parameters`, `coordinates`, `orientation`, `periodic`, `equilibrium`, `perturbation`.
 
+The exact three-dimensional and the Solov'ev equilibria also have functions of the magnetic flux: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`, `flux_surface`, and `rotational_transform`.
+Not every one of these equilibria has all of them.
+
 ### Plotting
 
-Loading Makie activates the `ElectromagneticFieldsMakieExt` package extension, which provides `plot_equilibrium` and `plot_equilibrium!` methods for flux-surface contours (tokamak and Solov'ev equilibria), vector-potential component plots, and $|B|$ mid-plane contours (ABC field):
+Loading Makie activates the `ElectromagneticFieldsMakieExt` package extension, which provides `plot_equilibrium` and `plot_equilibrium!` methods for flux-surface contours (tokamak and Solov'ev equilibria), vector-potential component plots, and $|B|$ mid-plane contours (ABC field), and `plot_flux_surfaces` and `plot_flux_surfaces!` methods for flux surfaces in three dimensions:
 
 ```julia
 using CairoMakie
@@ -105,6 +109,8 @@ Downstream packages can precompile fixed or custom fields into their own package
 ## References
 
 - Antoine J. Cerfon, Jeffrey P. Freidberg. "One size fits all" analytic solutions to the Grad–Shafranov equation. [Physics of Plasmas 17, 032502, 2010](https://doi.org/10.1063/1.3328818).
+- Opal Issan, Jonathan Citrin, Matt Landreman, Brendan Tracey. Analytic non-axisymmetric 3D MHD equilibria without stellarator symmetry. [arXiv:2610.07304, 2026](https://arxiv.org/abs/2610.07304).
+- Matt Landreman. Analytic toroidal 3D MHD equilibria and steady Euler flows with invariant surfaces. [arXiv:2609.26742, 2026](https://arxiv.org/abs/2609.26742).
 - Patrick J. McCarthy. Analytical solutions to the Grad–Shafranov equation for tokamak equilibrium with dissimilar source functions. [Physics of Plasmas 6, 3554, 1999](https://doi.org/10.1063/1.873630).
 - Yanyan Shi, Yajuan Sun, Yulei Wang, Jian Liu. Study of adaptive symplectic methods for simulating charged particle dynamics. [Journal of Computational Dynamics 6, 429-448, 2019](https://doi.org/10.3934/jcd.2019022).
 

@@ -7,6 +7,7 @@ using ElectromagneticFields
 using ElectromagneticFields: A₁, A₂, A₃, ξ¹, ξ²
 
 import ElectromagneticFields: plot_equilibrium, plot_equilibrium!
+import ElectromagneticFields: plot_flux_surfaces, plot_flux_surfaces!
 
 # Every equilibrium that can be plotted implements `plot_equilibrium!(position, equ; kwargs...)` and
 # `figuresize(equ)`; the figure-creating method below is shared by all of them.
@@ -15,13 +16,15 @@ const Position = Union{GridPosition, GridSubposition, GridLayout}
 
 function plot_equilibrium(equ::ElectromagneticFields.AnalyticEquilibrium;
         size = nothing, figure = NamedTuple(), kwargs...)
-    # `size` and `figure` can both carry one, so the order here is the documented precedence: the
-    # size chosen for the equilibrium, then whatever `figure` holds, then an explicit `size`.
-    opts = merge((; size = figuresize(equ)), figure, size === nothing ? (;) :
-                                                     (; size = size))
-    fig = Figure(; opts...)
+    fig = Figure(; figureoptions(figuresize(equ), size, figure)...)
     plot_equilibrium!(fig[1, 1], equ; kwargs...)
     fig
+end
+
+# `size` and `figure` can both carry one, so the order here is the documented precedence: the
+# default size, then whatever `figure` holds, then an explicit `size`.
+function figureoptions(default, size, figure)
+    merge((; size = default), figure, size === nothing ? (;) : (; size = size))
 end
 
 # Fields without a plotting method fail on `figuresize` before they ever reach
@@ -399,6 +402,117 @@ function plot_equilibrium!(position::Position, equ::SolovevSymmetricEquilibrium;
 
     contourpanel!(position[1, 1], xgrid, zgrid, pot;
         panelopts(kwargs; title = L"A_z (x,y)", levels = levels)...)
+end
+
+# Flux surfaces in three dimensions
+#
+# `equ` has no type here: the picture needs `flux_surface`, `flux_label`, `magnetic_axis`,
+# `boundary_label` and `FieldFunctions`, and nothing else of the equilibrium.
+
+const FLUX_SURFACE_SIZE = (800, 600)
+
+function plot_flux_surfaces(equ; size = nothing, figure = NamedTuple(), kwargs...)
+    fig = Figure(; figureoptions(FLUX_SURFACE_SIZE, size, figure)...)
+    plot_flux_surfaces!(fig[1, 1], equ; kwargs...)
+    fig
+end
+
+# The cross-section at `ζ`, as chart coordinates on a grid of angles and radii, from the magnetic
+# axis to the surface `ψ`. The axis itself comes from `magnetic_axis`, because `flux_surface` gives a
+# small ring where the computed label of the axis is not exactly the smallest one.
+function crosssection(equ, ψ, θ, ζ; nr = 17)
+    axis = magnetic_axis(ζ, equ)
+    ψ₀ = flux_label(axis, equ)
+    # The label grows with the square of the distance from the axis. Rounding must not move one
+    # beyond `ψ`, which can be the last label that has a surface.
+    labels = [min(ψ₀ + r^2 * (ψ - ψ₀), ψ) for r in range(0, 1; length = nr)]
+    [j == 1 ? axis : flux_surface(labels[j], t, ζ, equ) for t in θ, j in 1:nr]
+end
+
+# The cartesian points of the field line through the chart coordinates `ξ`, from `n` steps of the
+# classical Runge-Kutta method of the length `h` in cartesian space.
+function fieldline(field, ξ, h, n)
+    b(ξ) = b♯(field, 0.0, ξ)
+    points = [Point3f(to_cartesian(field, 0.0, ξ))]
+    for _ in 1:n
+        k₁ = b(ξ)
+        k₂ = b(ξ + h / 2 * k₁)
+        k₃ = b(ξ + h / 2 * k₂)
+        k₄ = b(ξ + h * k₃)
+        ξ = ξ + h / 6 * (k₁ + 2k₂ + 2k₃ + k₄)
+        push!(points, Point3f(to_cartesian(field, 0.0, ξ)))
+    end
+    points
+end
+
+function plot_flux_surfaces!(position::Position, equ;
+        labels = (boundary_label(equ),), cut = (0, π / 2), nθ = 65, nζ = 129,
+        lines = 0, linelength = nothing, nsteps = 2000,
+        colormap = :viridis, colorbar = true, kwargs...)
+    isempty(labels) && throw(ArgumentError("labels must hold at least one flux label"))
+    cut === nothing || 0 < cut[2] - cut[1] < 2π ||
+        throw(ArgumentError(
+            "cut must be an increasing range of ζ shorter than 2π, or nothing, got $cut"))
+
+    first_ζ, last_ζ = cut === nothing ? (0.0, 2π) : (cut[2], cut[1] + 2π)
+    θ = range(0, 2π; length = nθ)
+    ζ = range(first_ζ, last_ζ; length = nζ)
+
+    # CairoMakie draws the surfaces in this order, so the outer ones follow the inner ones, and the
+    # cross-sections, which close the cut towards the camera, come last.
+    labels = sort!([labels...])
+    sheets = [[flux_surface(ψ, t, z, equ) for t in θ, z in ζ] for ψ in labels]
+    if cut !== nothing
+        append!(sheets, [crosssection(equ, last(labels), θ, z) for z in (first_ζ, last_ζ)])
+    end
+
+    field = FieldFunctions(equ)
+    strengths = [[B(field, 0.0, ξ) for ξ in sheet] for sheet in sheets]
+    # Next to the last surface of an exact equilibrium, rounding can put a point where the formula of
+    # the field has no real value. Makie accepts the colour NaN at a vertex, where CairoMakie draws a
+    # dark patch, but not as a limit.
+    limits = extrema(Iterators.filter(isfinite, Iterators.flatten(strengths)))
+
+    azimuth = cut === nothing ? 1.275π : cutazimuth(equ, field, sum(cut) / 2)
+    # a torus is flat and the three axes have one scale, so the z axis is short and the labels of
+    # several ticks would overlap; the wider margin on the left holds the name of the axis
+    ax = Axis3(position[1, 1]; aspect = :data, azimuth = azimuth, zticks = LinearTicks(2),
+        ztickformat = zs -> [iszero(z) ? "0" : "" for z in zs],
+        protrusions = (60, 30, 30, 30), kwargs...)
+
+    for (sheet, strength) in zip(sheets, strengths)
+        x = [to_cartesian(field, 0.0, ξ) for ξ in sheet]
+        surface!(ax, getindex.(x, 1), getindex.(x, 2), getindex.(x, 3); color = strength,
+            colormap = colormap, colorrange = limits, shading = NoShading)
+    end
+
+    for i in 1:lines
+        ξ = flux_surface(last(labels), 2π * i / lines, first_ζ, equ)
+        x = to_cartesian(field, 0.0, ξ)
+        len = linelength === nothing ? 2π * hypot(x[1], x[2]) : linelength
+        lines!(ax, fieldline(field, ξ, len / nsteps, nsteps); color = :black, linewidth = 1)
+    end
+
+    colorbar &&
+        Colorbar(position[1, 2]; colormap = colormap, limits = limits, label = L"|B|")
+
+    ax
+end
+
+# The geometric angle of the magnetic axis at `ζ`.
+function cutazimuth(equ, field, ζ)
+    x = to_cartesian(field, 0.0, magnetic_axis(ζ, equ))
+    atan(x[2], x[1])
+end
+
+# The exact three-dimensional equilibria
+
+const Exact3D = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium}
+
+figuresize(::Exact3D) = FLUX_SURFACE_SIZE
+
+function plot_equilibrium!(position::Position, equ::Exact3D; kwargs...)
+    plot_flux_surfaces!(position, equ; kwargs...)
 end
 
 end

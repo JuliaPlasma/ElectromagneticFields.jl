@@ -18,12 +18,13 @@ function ``\psi``, whose contours are the flux surfaces — that is the third co
 Solov'ev equilibrium draws the plasma boundary on top in red; it is the only one that does. For the
 remaining fields defined in cartesian coordinates the plot shows one panel per component of the
 vector potential, and for the ABC field the absolute value of the magnetic field in the three
-mid-planes.
+mid-planes. The two [exact three-dimensional equilibria](analytic/exact_3d.md) show a flux surface in
+three dimensions, as described in [Flux Surfaces in Three Dimensions](@ref).
 
 
 ## Adjusting the Plot
 
-Every method accepts the number of contour `levels`, the axis labels `title`, `xlabel` and
+Every contour plot accepts the number of contour `levels`, the axis labels `title`, `xlabel` and
 `ylabel`, the `aspect` ratio, and an opt-in `colorbar`. Most of them are sampled on a rectangular
 grid and accordingly take its resolution as `nx` and `ny` and its extent as `xlims` and `ylims`;
 the ABC field is the exception, being sampled on a cubic grid of `nx` points per direction. The
@@ -92,6 +93,60 @@ fig
 ```
 
 
+## Flux Surfaces in Three Dimensions
+
+`plot_flux_surfaces` draws flux surfaces as they lie in space, with ``|B|`` as colour. It needs the
+[Flux Functions](@ref) of the equilibrium, which the two
+[exact three-dimensional equilibria](analytic/exact_3d.md) and the smooth Solov'ev equilibrium have:
+
+```@example plotting
+equ = SolovevEquilibriumITER()
+
+fig = plot_flux_surfaces(equ)
+save("flux_surfaces_solovev.png", fig) # hide
+nothing # hide
+```
+
+![Plasma boundary of the ITER Solov'ev equilibrium](flux_surfaces_solovev.png)
+
+By default it shows the plasma boundary. A quarter of the toroidal angle is cut away, and the two
+cross-sections at the ends of the cut show the field from the magnetic axis to the boundary. `labels`
+chooses the surfaces, `cut` the range of the toroidal angle, and `lines` the number of field lines on
+the outermost surface:
+
+```@example plotting
+equ = ConstantTransformEquilibrium()
+
+fig = plot_flux_surfaces(equ; cut = nothing, lines = 1)
+save("flux_surfaces_line.png", fig) # hide
+nothing # hide
+```
+
+![Closed flux surface with one field line](flux_surfaces_line.png)
+
+The boundary of `SolovevEquilibriumFRC` is not a closed surface, so the default `labels` throw an
+`ArgumentError` for it. [Magnetic Axis and Flux Surfaces](@ref) gives a label that draws.
+
+The field line in the picture closes on itself after two poloidal turns. CairoMakie draws the objects
+in the order of their creation and not by their distance from the camera, so **it draws a field line
+also where a surface hides it**. For the same reason a cross-section can show through the surface in
+front of it when `azimuth` or `elevation` turns the camera away from the cut. GLMakie, which has a
+depth buffer, has neither limit.
+
+Like its counterpart for contours, `plot_flux_surfaces!` draws into an existing figure:
+
+```@example plotting
+fig = Figure(size = (1000, 400))
+
+plot_flux_surfaces!(fig[1,1], equ; labels = boundary_label(equ) / 4, title = "inner surface")
+plot_flux_surfaces!(fig[1,2], equ; title = "boundary")
+save("flux_surfaces_two.png", fig) # hide
+nothing # hide
+```
+
+![An inner flux surface and the plasma boundary](flux_surfaces_two.png)
+
+
 ## Plotting by Hand
 
 The routines above cover the flux surfaces and the vector potential, which is what one usually
@@ -128,4 +183,6 @@ what the comprehension above produces and what Makie expects.
 ```@docs
 plot_equilibrium
 plot_equilibrium!
+plot_flux_surfaces
+plot_flux_surfaces!
 ```

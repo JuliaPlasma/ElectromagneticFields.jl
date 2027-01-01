@@ -287,6 +287,10 @@ const EQUILIBRIA = [
     ("AxisymmetricTokamakToroidalRegularization",
         AxisymmetricTokamakToroidalRegularizationEquilibrium(), ξ,
         [-Inf, 0.0, 0.0], [+Inf, 2π, 2π], true),
+    ("ConstantTransform", ConstantTransformEquilibrium(), [0.8, 0.5, -0.2],
+        [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
+    ("ShearedTransform", ShearedTransformEquilibrium(), [1.4, 0.3, 0.1],
+        [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
     ("Dipole", DipoleField(), ξ,
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
     ("PenningTrapUniform", PenningTrapUniformEquilibrium(), ξ,
@@ -619,7 +623,8 @@ end
 @testset "$(rpad("Periodicity is a property of the chart", 60))" begin
     cartesian = ["ABC", "AxisymmetricTokamakCartesian", "Dipole", "PenningTrapUniform",
         "PenningTrapBottle", "PenningTrapAsymmetric", "QuadraticPotentials", "Singular",
-        "SymmetricQuadratic", "ThetaPinch", "SolovevSymmetric"]
+        "SymmetricQuadratic", "ThetaPinch", "SolovevSymmetric", "ConstantTransform",
+        "ShearedTransform"]
     cylindrical = ["AxisymmetricTokamakCylindrical", "SolovevFRC", "SolovevITER",
         "SolovevITERwXpoint", "SolovevNSTX", "SolovevNSTXwXpoint", "SolovevNSTXwDoubleXpoint"]
     toroidal = ["AxisymmetricTokamakToroidal", "AxisymmetricTokamakToroidalRegularization"]
