@@ -66,35 +66,77 @@ function _two_form(equ, ξ)
 end
 
 # The signed determinant, so the field has the right sign in a left-handed chart too.
-function _contravariant(equ, ξ)
+function _contravariant(F, equ, ξ)
     D = _potential_derivative(equ, ξ)
-    SVector(D[3, 2] - D[2, 3], D[1, 3] - D[3, 1], D[2, 1] - D[1, 2]) /
-    det(_tangent(equ, ξ))
+    SVector(D[3, 2] - D[2, 3], D[1, 3] - D[3, 1], D[2, 1] - D[1, 2]) / det(F)
 end
-_physical(equ, ξ) = _tangent(equ, ξ) * _contravariant(equ, ξ)
-_covariant(equ, ξ) = transpose(_tangent(equ, ξ)) * _physical(equ, ξ)
+_contravariant(equ, ξ) = _contravariant(_tangent(equ, ξ), equ, ξ)
+function _magnetic_field(equ, ξ)
+    F = _tangent(equ, ξ)
+    B♯ = _contravariant(F, equ, ξ)
+    F, B♯, F * B♯
+end
+function _physical(equ, ξ)
+    _, _, B♮ = _magnetic_field(equ, ξ)
+    B♮
+end
+function _covariant(equ, ξ)
+    F, _, B♮ = _magnetic_field(equ, ξ)
+    transpose(F) * B♮
+end
 _magnitude(equ, ξ) = norm(_physical(equ, ξ))
 _magnitude_gradient(equ, ξ) = ForwardDiff.gradient(η -> _magnitude(equ, η), ξ)
 
-_unit_contravariant(equ, ξ) = _contravariant(equ, ξ) / _magnitude(equ, ξ)
-_unit_physical(equ, ξ) = _physical(equ, ξ) / _magnitude(equ, ξ)
-_unit_covariant(equ, ξ) = _covariant(equ, ξ) / _magnitude(equ, ξ)
+function _unit_contravariant(equ, ξ)
+    _, B♯, B♮ = _magnetic_field(equ, ξ)
+    B♯ / norm(B♮)
+end
+function _unit_physical(equ, ξ)
+    _, _, B♮ = _magnetic_field(equ, ξ)
+    B♮ / norm(B♮)
+end
+function _unit_covariant(equ, ξ)
+    F, _, B♮ = _magnetic_field(equ, ξ)
+    (transpose(F) * B♮) / norm(B♮)
+end
 _unit_covariant_derivative(equ, ξ) = _derivative(η -> _unit_covariant(equ, η), ξ)
 
 # The physical components of a, which is ∂ᵢx × b for the first coordinate direction that is not
 # parallel to b. With b = bʲ ∂ⱼx this is the sum of bʲ ∂ᵢx × ∂ⱼx over j ≠ i. In this form it is zero
 # exactly where the two components of b are, while ∂ᵢx × b leaves a rounding error there.
-function _first_perpendicular(equ, ξ)
-    F, b = _tangent(equ, ξ), _unit_contravariant(equ, ξ)
+function _perpendicular_frame(equ, ξ)
+    F, B♯, B♮ = _magnetic_field(equ, ξ)
+    B = norm(B♮)
+    b♯, b♮ = B♯ / B, B♮ / B
     ∂₁, ∂₂, ∂₃ = F[:, 1], F[:, 2], F[:, 3]
-    a = b[2] * cross(∂₁, ∂₂) + b[3] * cross(∂₁, ∂₃)
-    iszero(a) && (a = b[1] * cross(∂₂, ∂₁) + b[3] * cross(∂₂, ∂₃))
-    a / norm(a)
+    a = b♯[2] * cross(∂₁, ∂₂) + b♯[3] * cross(∂₁, ∂₃)
+    iszero(a) && (a = b♯[1] * cross(∂₂, ∂₁) + b♯[3] * cross(∂₂, ∂₃))
+    F, b♮, a / norm(a)
 end
-_second_perpendicular(equ, ξ) = cross(_unit_physical(equ, ξ), _first_perpendicular(equ, ξ))
-
-_lower(equ, ξ, v) = transpose(_tangent(equ, ξ)) * v
-_raise(equ, ξ, v) = _tangent(equ, ξ) \ v
+function _first_perpendicular(equ, ξ)
+    _, _, a♮ = _perpendicular_frame(equ, ξ)
+    a♮
+end
+function _second_perpendicular(equ, ξ)
+    _, b♮, a♮ = _perpendicular_frame(equ, ξ)
+    cross(b♮, a♮)
+end
+function _first_perpendicular_covariant(equ, ξ)
+    F, _, a♮ = _perpendicular_frame(equ, ξ)
+    transpose(F) * a♮
+end
+function _first_perpendicular_contravariant(equ, ξ)
+    F, _, a♮ = _perpendicular_frame(equ, ξ)
+    F \ a♮
+end
+function _second_perpendicular_covariant(equ, ξ)
+    F, b♮, a♮ = _perpendicular_frame(equ, ξ)
+    transpose(F) * cross(b♮, a♮)
+end
+function _second_perpendicular_contravariant(equ, ξ)
+    F, b♮, a♮ = _perpendicular_frame(equ, ξ)
+    F \ cross(b♮, a♮)
+end
 
 _electric(equ, ξ) = -ForwardDiff.gradient(η -> φ(η, equ), ξ)
 
@@ -102,7 +144,7 @@ _electric(equ, ξ) = -ForwardDiff.gradient(η -> φ(η, equ), ξ)
 for (i, row) in enumerate(((:g₁₁, :g₁₂, :g₁₃), (:g₂₁, :g₂₂, :g₂₃), (:g₃₁, :g₃₂, :g₃₃))),
     (j, name) in enumerate(row)
 
-    @eval function $name(ξ::AbstractVector{T}, equ::MappedEquilibrium) where {T}
+    @eval function $name(ξ::AbstractVector, equ::MappedEquilibrium)
         _metric(equ, _coordinates(ξ))[$i, $j]
     end
 end
@@ -159,11 +201,11 @@ const MAPPED_FUNCTIONS = (
     DDb♭ = (equ, ξ) -> _matrix_derivative(η -> _unit_covariant_derivative(equ, η), ξ),
 
     # perpendicular frame
-    a♭ = (equ, ξ) -> _lower(equ, ξ, _first_perpendicular(equ, ξ)),
-    a♯ = (equ, ξ) -> _raise(equ, ξ, _first_perpendicular(equ, ξ)),
+    a♭ = _first_perpendicular_covariant,
+    a♯ = _first_perpendicular_contravariant,
     a♮ = _first_perpendicular,
-    c♭ = (equ, ξ) -> _lower(equ, ξ, _second_perpendicular(equ, ξ)),
-    c♯ = (equ, ξ) -> _raise(equ, ξ, _second_perpendicular(equ, ξ)),
+    c♭ = _second_perpendicular_covariant,
+    c♯ = _second_perpendicular_contravariant,
     c♮ = _second_perpendicular,
 
     # electric field
@@ -231,9 +273,9 @@ function _inverse_map(equ, x::SVector{3, T}) where {T}
     distance(ξ) = norm(_map(equ, ξ) - x)
     # the size of the numbers in the map, which sets its rounding error
     scale = norm(x) + maximum(ξ -> norm(_map(equ, ξ)), boundary)
-    outside = ArgumentError("the point $x is not inside the boundary of $(typeof(equ))")
+    outside() = ArgumentError("the point $x is not inside the boundary of $(typeof(equ))")
     # the norm of a finite point can overflow, and then no residual says that a solution is right
-    isfinite(scale) || throw(outside)
+    isfinite(scale) || throw(outside())
 
     for start in (argmin(distance, axis), argmin(distance, boundary))
         ξ, residual = _newton(equ, x, start, label, 8 * eps(T) * scale)
@@ -244,7 +286,7 @@ function _inverse_map(equ, x::SVector{3, T}) where {T}
                 i -> per[i] ? _periodic_coordinate(ξ[i]) : ξ[i], Val(3)))
         end
     end
-    throw(outside)
+    throw(outside())
 end
 
 # The solution at the value of a dual number, with the derivative of the inverse function. The

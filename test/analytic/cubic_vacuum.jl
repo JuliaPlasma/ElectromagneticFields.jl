@@ -37,11 +37,13 @@ end
     for (T, tolerance) in ((Float32, 2.0f-5), (Float64, 1E-13), (BigFloat, big"1e-70")),
         B₀ in (1, -2.5, 1E-3, 1E3)
 
-        field = FieldFunctions(CubicVacuumEquilibrium(T(B₀)))
+        equ = CubicVacuumEquilibrium(T(B₀))
+        field = FieldFunctions(equ)
         scale = abs(T(B₀))
         for ξ in points(T)
             exact = T(B₀) * cubic_field(ξ)
             @test to_cartesian(field, zero(T), ξ) ≈ cubic_map(ξ) atol = tolerance
+            @test to_cartesian(ξ, equ) == to_cartesian(field, zero(T), ξ)
             @test B♮(field, zero(T), ξ) isa SVector{3, T}
             @test B♮(field, zero(T), ξ) ≈ exact rtol = tolerance
             @test B(field, zero(T), ξ) ≈ norm(exact) rtol = tolerance

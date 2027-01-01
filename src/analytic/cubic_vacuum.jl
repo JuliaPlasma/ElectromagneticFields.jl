@@ -83,6 +83,7 @@ end
 x¹(ξ::AbstractVector, ::CubicVacuumEquilibrium) = _cubic_vacuum_map(ξ)[1]
 x²(ξ::AbstractVector, ::CubicVacuumEquilibrium) = _cubic_vacuum_map(ξ)[2]
 x³(ξ::AbstractVector, ::CubicVacuumEquilibrium) = _cubic_vacuum_map(ξ)[3]
+_map(::CubicVacuumEquilibrium, ξ) = _cubic_vacuum_map(ξ)
 
 A₁(ξ::AbstractVector, ::CubicVacuumEquilibrium) = zero(eltype(ξ))
 A₂(ξ::AbstractVector, equ::CubicVacuumEquilibrium) = equ.B₀ * log(ξ[1]) / 2
