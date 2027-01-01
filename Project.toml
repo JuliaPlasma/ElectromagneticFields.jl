@@ -24,7 +24,7 @@ ElectromagneticFieldsMakieExt = "Makie"
 [compat]
 Combinatorics = "1"
 ConstructionBase = "1.6"
-ForwardDiff = "1"
+ForwardDiff = "1.4.1"
 GeometricBase = "0.15.0"
 LinearAlgebra = "1"
 Makie = "0.24"
