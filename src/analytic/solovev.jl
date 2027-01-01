@@ -65,6 +65,23 @@ function ψ₁₂(x::AbstractVector{T}) where {T <: Number}
     60 * x[2] * x[1]^4 * NaNMath.log(x[1])
 end
 
+# ψ for the 7 coefficients of an equilibrium with up-down symmetry, or for the 12 of one without it.
+function _solovev_flux(x, α, c)
+    ψ = (ψ₀(x, α) + c[1] * ψ₁(x)
+         + c[2] * ψ₂(x)
+         + c[3] * ψ₃(x)
+         + c[4] * ψ₄(x)
+         + c[5] * ψ₅(x)
+         + c[6] * ψ₆(x)
+         + c[7] * ψ₇(x))
+    length(c) == 7 && return ψ
+    (ψ + c[8] * ψ₈(x)
+     + c[9] * ψ₉(x)
+     + c[10] * ψ₁₀(x)
+     + c[11] * ψ₁₁(x)
+     + c[12] * ψ₁₂(x))
+end
+
 # Evaluate a symbolic expression at a point, as a Float.
 #
 # `substitute` folds arithmetic but not `log`, so a substituted expression still carries an
@@ -91,10 +108,19 @@ Based on Cerfon & Freidberg, Physics of Plasmas 17, 032502, 2010,
 
 The covariant components of the vector potential are given by
 ```math
-A (x, y, \phi) = \left( \frac{B_0 R_0}{2} \, \frac{y}{x} , \, - \frac{B_0 R_0}{2} \, \ln x , \, \psi(x,y) \right)^T ,
+A (x, y, \phi) = \left( \frac{B_0 R_0}{2} \, \frac{y}{x} + \frac{R_0}{x} \int_0^y \left( F(\psi(x,s)) - B_0 \right) ds , \, - \frac{B_0 R_0}{2} \, \ln x , \, \psi(x,y) \right)^T ,
 ```
 
-with $x = R/R_0$ and $y = Z/R_0$.
+with $x = R/R_0$ and $y = Z/R_0$, and with the covariant toroidal field
+```math
+F (\psi) = \pm \sqrt{B_0^2 - \frac{2 \alpha}{R_0^2} \, \psi} ,
+```
+
+which has the sign of $B_0$ and is `NaN` where the root has no real value. The integral is zero for
+$\alpha = 0$. Otherwise a Gauss-Legendre rule with 32 nodes in double precision evaluates it, so $A_1$
+and its derivatives with respect to $x$ alone have at most the accuracy of `Float64`, in `BigFloat`
+too. $\partial_y A_1$ and the magnetic field contain no quadrature.
+
 The normalised poloidal flux $\psi$ is given by
 ```math
 \psi (x,y) = \psi_0 + \sum \limits_{i=1}^{7} c_i \psi_i (x,y) ,
@@ -162,7 +188,7 @@ inhomogeneous algebraic equations for the unknown $c_i$, which can easily be sol
 
 Parameters:
 * `R₀`: position of magnetic axis
-* `B₀`: B-field at magnetic axis
+* `B₀`: covariant toroidal field at the plasma boundary
 * `ϵ`:  inverse aspect ratio
 * `κ`:  elongation
 * `δ`:  triangularity
@@ -170,8 +196,8 @@ Parameters:
 
 [`flux_label`](@ref) is ``\psi``, and [`boundary_label`](@ref) is 0. The angle `θ` of
 [`flux_surface`](@ref) is the clockwise angle about the magnetic axis in the plane ``(x, y)``, and
-`ζ` is the toroidal angle ``\phi``. [`pressure`](@ref) is defined for ``\alpha = 0`` only, and
-throws an `ArgumentError` otherwise.
+`ζ` is the toroidal angle ``\phi``. [`pressure`](@ref) is ``- (1 - \alpha) \, \psi / R_0^4``, in units
+with ``\mu_0 = 1``.
 
 ``\psi`` is defined for ``x > 0`` only. A flux surface that reaches ``x = 0`` is open there, and
 [`flux_surface`](@ref) throws an `ArgumentError` for each angle `θ` at which it has no point. The
@@ -261,15 +287,7 @@ function Base.show(io::IO, equ::SolovevEquilibrium)
     print(io, "  α  = ", equ.α)
 end
 
-function A₃(x::AbstractArray{T, 1}, equ::SolovevEquilibrium) where {T <: Number}
-    (ψ₀(x, equ.α) + equ.c[1] * ψ₁(x)
-     + equ.c[2] * ψ₂(x)
-     + equ.c[3] * ψ₃(x)
-     + equ.c[4] * ψ₄(x)
-     + equ.c[5] * ψ₅(x)
-     + equ.c[6] * ψ₆(x)
-     + equ.c[7] * ψ₇(x))
-end
+A₃(x::AbstractVector{<:Number}, equ::SolovevEquilibrium) = _solovev_flux(x, equ.α, equ.c)
 
 # ψ is symmetric about the midplane and has one minimum on it inside the plasma, which a
 # golden-section search finds. ψ is flat at its minimum, so √eps is the accuracy that it determines.
@@ -321,10 +339,19 @@ Based on Cerfon & Freidberg, Physics of Plasmas 17, 032502, 2010,
 
 The covariant components of the vector potential are given by
 ```math
-A (x, y, \phi) = \left( \frac{B_0 R_0}{2} \, \frac{y}{x} , \, - \frac{B_0 R_0}{2} \, \ln x , \, \psi(x,y) \right)^T ,
+A (x, y, \phi) = \left( \frac{B_0 R_0}{2} \, \frac{y}{x} + \frac{R_0}{x} \int_0^y \left( F(\psi(x,s)) - B_0 \right) ds , \, - \frac{B_0 R_0}{2} \, \ln x , \, \psi(x,y) \right)^T ,
 ```
 
-with $x = R/R_0$ and $y = Z/R_0$.
+with $x = R/R_0$ and $y = Z/R_0$, and with the covariant toroidal field
+```math
+F (\psi) = \pm \sqrt{B_0^2 - \frac{2 \alpha}{R_0^2} \, \psi} ,
+```
+
+which has the sign of $B_0$ and is `NaN` where the root has no real value. The integral is zero for
+$\alpha = 0$. Otherwise a Gauss-Legendre rule with 32 nodes in double precision evaluates it, so $A_1$
+and its derivatives with respect to $x$ alone have at most the accuracy of `Float64`, in `BigFloat`
+too. $\partial_y A_1$ and the magnetic field contain no quadrature.
+
 The normalised poloidal flux $\psi$ is given by
 ```math
 \psi (x,y) = \psi_0 + \sum \limits_{i=1}^{12} c_i \psi_i (x,y) ,
@@ -405,7 +432,7 @@ inhomogeneous algebraic equations for the unknown $c_i$, which can easily be sol
 
 Parameters:
 * `R₀`: position of magnetic axis
-* `B₀`: B-field at magnetic axis
+* `B₀`: covariant toroidal field at the plasma boundary
 * `ϵ`:  inverse aspect ratio
 * `κ`:  elongation
 * `δ`:  triangularity
@@ -413,8 +440,8 @@ Parameters:
 * `xsep`: x position of the X point
 * `ysep`: y position of the X point
 
-[`flux_label`](@ref) is ``\psi``, and [`boundary_label`](@ref) is 0. [`pressure`](@ref) is defined
-for ``\alpha = 0`` only, and throws an `ArgumentError` otherwise. [`flux_surface`](@ref) and
+[`flux_label`](@ref) is ``\psi``, and [`boundary_label`](@ref) is 0. [`pressure`](@ref) is
+``- (1 - \alpha) \, \psi / R_0^4``, in units with ``\mu_0 = 1``. [`flux_surface`](@ref) and
 [`magnetic_axis`](@ref) have no method for this type.
 
 [`SolovevXpointEquilibriumITER`](@ref), [`SolovevXpointEquilibriumNSTX`](@ref) and
@@ -547,17 +574,6 @@ function Base.show(io::IO, equ::SolovevXpointEquilibrium)
     print(io, "  ysep  = ", equ.ysep)
 end
 
-function A₃(x::AbstractArray{T, 1}, equ::SolovevXpointEquilibrium) where {T <: Number}
-    (ψ₀(x, equ.α) + equ.c[1] * ψ₁(x)
-     + equ.c[2] * ψ₂(x)
-     + equ.c[3] * ψ₃(x)
-     + equ.c[4] * ψ₄(x)
-     + equ.c[5] * ψ₅(x)
-     + equ.c[6] * ψ₆(x)
-     + equ.c[7] * ψ₇(x)
-     + equ.c[8] * ψ₈(x)
-     + equ.c[9] * ψ₉(x)
-     + equ.c[10] * ψ₁₀(x)
-     + equ.c[11] * ψ₁₁(x)
-     + equ.c[12] * ψ₁₂(x))
+function A₃(x::AbstractVector{<:Number}, equ::SolovevXpointEquilibrium)
+    _solovev_flux(x, equ.α, equ.c)
 end

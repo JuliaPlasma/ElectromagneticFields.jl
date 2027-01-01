@@ -3,10 +3,11 @@
 #
 # `scripts/reference-symengine.tsv` holds the value of every one of the ~450 functions 0.8 generated,
 # for each of the 20 equilibria, at a fixed point. This script evaluates the corresponding entry of
-# the tensor-valued function the rewrite stores and asserts the two agree.
+# the tensor-valued function the rewrite stores and asserts the two agree. The exceptions are the
+# quantities with the toroidal field of four Solov'ev presets, which `CHANGED` names.
 #
-# This is the only check that establishes that no generated function was lost and that none changed
-# value. It cannot be a test, because the 0.8 code that produced the reference no longer exists in
+# This is the only check that establishes that no generated function was lost and that no other one
+# changed value. It cannot be a test, because the 0.8 code that produced the reference no longer exists in
 # the repository; regenerate the file with the generator quoted at the bottom if the reference ever
 # needs rebuilding from a 0.8 checkout.
 #
@@ -138,6 +139,18 @@ end
 # test suite checks is correct, so a disagreement here is reported but not counted as a failure.
 isframe(name) = name[1] in ('a', 'c')
 
+# 0.8 gave every Solov'ev equilibrium on (R/R₀, Z/R₀, ϕ) a constant covariant toroidal field. For
+# α ≠ 0 this field is F(ψ) = ±√(B₀² - 2αψ/R₀²), so these four presets have other values than the
+# reference for every quantity that contains B₃ or A₁. Such a quantity is counted as changed and not
+# compared. The perpendicular frame depends on B₃ too, and `isframe` reports it.
+const CHANGED = ("SolovevITER", "SolovevNSTX", "SolovevXpointITER", "SolovevXpointNSTX")
+
+# A₁ and its derivatives; |B| and its derivatives; the toroidal component of B and its derivatives;
+# the two cartesian components of B across the axis of symmetry; and the unit vector b.
+function istoroidal(name)
+    occursin(r"^(A[¹₁]|d²?A₁.*|B|d²?Bdx.*|B[³₃]|B₁₂|B₂₁|dB₃.*|B₍[₁₂]₎|b.*|d²?b.*)$", name)
+end
+
 function main()
     lines = readlines(REFERENCE)
     byequ = Dict{String, Vector{Tuple{String, Float64}}}()
@@ -148,7 +161,7 @@ function main()
         push!(get!(byequ, parts[1], []), (parts[2], parse(Float64, parts[3])))
     end
 
-    total = checked = unresolved = failed = framediff = 0
+    total = checked = changed = unresolved = failed = framediff = 0
     unresolved_names = Set{String}()
 
     for label in sort(collect(keys(byequ)))
@@ -157,13 +170,17 @@ function main()
         field = FieldFunctions(equ)
         t = 1.0
 
-        n_checked = n_failed = n_frame = n_unres = 0
+        n_checked = n_changed = n_failed = n_frame = n_unres = 0
         for (name, expected) in byequ[label]
             total += 1
             got = resolve(field, name, t, ξ)
             if got === nothing
                 n_unres += 1
                 push!(unresolved_names, name)
+                continue
+            end
+            if label in CHANGED && istoroidal(name)
+                n_changed += 1
                 continue
             end
             n_checked += 1
@@ -181,16 +198,17 @@ function main()
             end
         end
         checked += n_checked
+        changed += n_changed
         failed += n_failed
         framediff += n_frame
         unresolved += n_unres
-        @printf("%-22s %4d checked, %3d frame differences, %3d unresolved, %3d FAILED\n",
-            label, n_checked, n_frame, n_unres, n_failed)
+        @printf("%-22s %4d checked, %3d changed, %3d frame differences, %3d unresolved, %3d FAILED\n",
+            label, n_checked, n_changed, n_frame, n_unres, n_failed)
     end
 
     println()
-    @printf("total %d reference values: %d checked, %d unresolved, %d frame differences, %d FAILED\n",
-        total, checked, unresolved, framediff, failed)
+    @printf("total %d reference values: %d checked, %d changed, %d unresolved, %d frame differences, %d FAILED\n",
+        total, checked, changed, unresolved, framediff, failed)
     if !isempty(unresolved_names)
         println("unresolved names: ", join(sort(collect(unresolved_names)), ", "))
     end

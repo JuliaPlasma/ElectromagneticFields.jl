@@ -18,9 +18,6 @@ J(x::AbstractVector, equ::AbstractSolovevEquilibrium) = R(x, equ) * equ.R₀^2
 # (R/R₀, Z/R₀, ϕ) is the same left-handed ordering as the cylindrical chart.
 orientation(::AbstractSolovevEquilibrium) = -1
 
-function A₁(x::AbstractVector, equ::AbstractSolovevEquilibrium)
-    +equ.B₀ * equ.R₀ * x[2] / x[1] / 2
-end
 function A₂(x::AbstractVector, equ::AbstractSolovevEquilibrium)
     -equ.B₀ * equ.R₀ * NaNMath.log(x[1]) / 2
 end
@@ -57,11 +54,6 @@ GeometricBase.periodic(::AbstractSolovevEquilibrium) = SVector(false, false, tru
 flux_label(ξ::AbstractVector, equ::AbstractSolovevEquilibrium) = A₃(ξ, equ)
 boundary_label(equ::AbstractSolovevEquilibrium) = zero(equ.R₀)
 
-# J × B = c ∇ψ with c = -((1 - α) + α/x²)/R₀⁴, because the covariant toroidal component of B is
-# constant. A pressure is a function of ψ alone, so it exists for α = 0 only.
-function _pressure_slope(equ::AbstractSolovevEquilibrium)
-    iszero(equ.α) || throw(ArgumentError(
-        "pressure is not defined for $(typeof(equ)) with α = $(equ.α): its toroidal field is " *
-        "in force balance with a pressure for α = 0 only"))
-    -1 / equ.R₀^4
-end
+# J × B = -(1 - α)/R₀⁴ ∇ψ. The toroidal field F(ψ) takes up the term of the Grad-Shafranov equation
+# that depends on x on a flux surface.
+_pressure_slope(equ::AbstractSolovevEquilibrium) = -(1 - equ.α) / equ.R₀^4
