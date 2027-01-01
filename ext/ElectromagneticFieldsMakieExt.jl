@@ -469,7 +469,8 @@ function plot_flux_surfaces!(position::Position, equ;
     field = FieldFunctions(equ)
     strengths = [[B(field, 0.0, ξ) for ξ in sheet] for sheet in sheets]
     # Next to the last surface of an exact equilibrium, rounding can put a point where the formula of
-    # the field has no real value. Makie accepts the colour NaN at a vertex, but not as a limit.
+    # the field has no real value. Makie accepts the colour NaN at a vertex, where CairoMakie draws a
+    # dark patch, but not as a limit.
     limits = extrema(Iterators.filter(isfinite, Iterators.flatten(strengths)))
 
     azimuth = cut === nothing ? 1.275π : cutazimuth(equ, field, sum(cut) / 2)

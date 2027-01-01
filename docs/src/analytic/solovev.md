@@ -185,17 +185,20 @@ point after the bisection, and throws an `ArgumentError` where it has no value. 
 error for a ray that has not reached the label at ``r = 4 \epsilon \max (1, \kappa)``, which is more
 than the diagonal of the plasma.
 
-The boundary ``\psi = 0`` of `SolovevEquilibriumFRC` is such an open surface. On the axis of symmetry
+The boundary ``\psi = 0`` of `SolovevEquilibriumFRC` is such an open surface. At ``x = 0`` itself
+`flux_label` returns `NaN`, because the formula contains ``0 \cdot \ln 0`` there. Its limit on the axis
+of symmetry is
 ```math
-\psi (0, y) = c_1 + c_3 \, y^2 + 2 \, c_5 \, y^4 + 8 \, c_7 \, y^6 ,
+\lim_{x \to 0^+} \psi (x, y) = c_1 + c_3 \, y^2 + 2 \, c_5 \, y^4 + 8 \, c_7 \, y^6 ,
 ```
-and for this configuration the smallest value is about ``-2.376 \cdot 10^{-4}``, at
+and for this configuration the smallest value of the limit is about ``-2.376 \cdot 10^{-4}``, at
 ``|y| \approx 7.13``. The surfaces with a smaller label do not reach ``x = 0`` and are closed. The label
-of the axis is ``-0.482``, so a hundredth of it gives a closed surface next to the boundary:
+of the axis is ``-0.482``, so a hundredth of it gives a closed surface next to the boundary. The plasma
+is ten times as high as wide, and its tips need more angles than the default of `nθ`:
 
 ```@example solovev
 equ = SolovevEquilibriumFRC()
-fig = plot_flux_surfaces(equ; labels = flux_label(magnetic_axis(0, equ), equ) / 100)
+fig = plot_flux_surfaces(equ; labels = flux_label(magnetic_axis(0, equ), equ) / 100, nθ = 257)
 save("solovev_frc.png", fig) # hide
 nothing # hide
 ```

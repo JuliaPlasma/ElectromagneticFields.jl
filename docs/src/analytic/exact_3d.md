@@ -131,12 +131,14 @@ segment ``x = 0``, ``|y| \le \sqrt{\epsilon}``, where the square root of the for
 cut and the field is `NaN`. No flux surface meets that segment.
 
 [`rotational_transform`](@ref) evaluates two integrals with the trapezoidal rule, which converges
-geometrically. Where the integrals do not converge, the function throws an error. This happens next to
-the label ``1/2``, where the integrands are too close to a singularity; for the default parameters it
-is within about ``10^{-8}`` of it. For ``\epsilon = 0`` it also happens next to the label
-``\frac{1}{2} \sin^2 S`` for ``S < \pi/2``, and for every label where ``\epsilon`` is very large; with
-the default ``S`` and ``\tau_1`` the integrals converge for ``\epsilon = 10^4`` and not for
-``3 \cdot 10^4``.
+geometrically. Where the rule needs ``2^{20}`` points or more, the function throws an error. This
+happens next to the label ``1/2``, where the integrands are too close to a singularity; for the default
+parameters in double precision it is within about ``2.5 \cdot 10^{-9}`` of it. For ``\epsilon = 0`` it
+also happens next to the label ``\frac{1}{2} \sin^2 S`` for ``S < \pi/2``, and for every label where
+``\epsilon`` is very large; in double precision the integrals converge for
+``\epsilon = 3 \cdot 10^4`` and not for ``10^5`` at the labels up to ``0.3``. ``\iota`` decreases like
+``e^{-|\tau_1|}`` for a large ``|\tau_1|``, and the function throws an error where it underflows to 0,
+as for ``\tau_1 = 10^3``.
 
 
 ## The Rotational Transform and its Sign
@@ -424,13 +426,43 @@ which for ``\epsilon = 0`` is ``2 S / \cosh \tau_1``:
 
 ### Convergence of the Integrals
 
-Both integrands are periodic and analytic in a strip about the real axis, so the error of the
-trapezoidal rule with ``n`` points is ``O(r^n)`` with an ``r < 1``. Twice the points square the error.
-The code doubles ``n`` until ``\iota`` changes by less than ``\varepsilon^{3/4}``, relative, with the
-unit ``\varepsilon`` of the number type. The strip shrinks with ``\sqrt{1 - k^2}``, so the integrands
-get narrow peaks next to ``\psi = 1/2``. There ``n`` grows, and the rounding of the angle moves the
-values on the peaks. Where the change does not fall below the limit up to ``n = 2^{20}``, the code
-throws an error.
+Both integrands have the period ``2 \pi``, the toroidal one in ``u = 2 \zeta``, and are analytic in a
+strip ``|\operatorname{Im}| < \delta`` about the real axis. The trapezoidal rule with ``n`` points
+integrates every Fourier mode exactly but those whose number is a nonzero multiple of ``n``. The
+coefficient of the mode ``m`` is ``O(e^{-|m| \delta'})`` for every ``\delta' < \delta``, so the error is
+``O(e^{-n \delta'})``. The code computes ``\delta`` from the singularities of the integrands, and ``n``
+from ``\delta``.
+
+*Toroidal integrand.* ``\cosh^2 q - k^2 = \sinh^2 q + k'^2`` with ``k' = \sqrt{1 - k^2}`` is zero only
+where ``|\operatorname{Im} q| \ge \arcsin k'``. For ``q = \frac{1}{2} \epsilon \sin u + \tau_1``,
+```math
+|\operatorname{Im} q| = \tfrac{1}{2} \epsilon \, |\cos (\operatorname{Re} u) \sinh (\operatorname{Im} u)|
+\le \tfrac{1}{2} \epsilon \sinh |\operatorname{Im} u| ,
+```
+so there is no singularity for ``|\operatorname{Im} u| < \delta`` with
+``\sinh \delta = 2 \arcsin (k') / \epsilon``. This width holds for every ``\tau_1``.
+
+*Poloidal integrand.* ``1 - k^2 \sin^2 \chi = k'^2 + k^2 \cos^2 \chi`` is zero at
+``\cos \chi = \pm i k' / k``, which gives ``\sinh \delta = k' / k``. This is also where the arctangent
+in ``\sigma_0`` has its branch points. ``4 \sigma_0^2 + \epsilon^2`` is zero at
+``\sigma_0 = \pm \frac{1}{2} i \epsilon``, that is
+```math
+\arctan \frac{k \cos \chi}{k'} = - S \pm \tfrac{1}{2} i \epsilon , \qquad
+\cos \chi = - \frac{k'}{k} \tan \left( S \mp \tfrac{1}{2} i \epsilon \right) .
+```
+The real part of the arctangent is between ``- \pi / 2`` and ``\pi / 2``, so this zero exists for
+``S < \pi / 2`` only. ``\delta`` is the smaller one of the two distances from the real axis.
+
+*Number of points.* The code takes ``n \ge \ln (4 / \varepsilon) / \delta`` with the unit
+``\varepsilon`` of the number type. In a scan of 20000 random parameter sets the relative error of
+either mean value was at most ``4 e^{-n \delta}``, so the error is of the order of the rounding. The
+strips shrink next to ``\psi = 1/2``, where ``k' \to 0``, and for a large ``\epsilon``. There the
+integrands have narrow peaks, ``n`` grows, and the code throws an error for ``n \ge 2^{20}``.
+
+The code does not compare two grids instead, because their agreement is no evidence. For
+``\epsilon = 400``, ``S = 7/2``, ``\tau_1 = - 100 \sin (\pi / 16)`` and ``\psi = 1/10`` the rules with 32
+and with 64 points for ``\zeta`` miss every peak of the toroidal integrand. They agree on
+``\iota \approx 3.2 \cdot 10^{-7}``, and the value is ``2.00996``.
 
 
 ## What is Proved, Measured and Assumed
@@ -444,6 +476,8 @@ throws an error.
 | force balance, surfaces and ``\iota`` of the second field | proved above | none |
 | field, label, pressure and surfaces in the code | compared with the formulas of the papers in the test suite | |
 | ``\iota`` and its sign | measured on traced field lines in the test suite | |
+| geometric convergence of the two integrals, and the strips | proved above | none |
+| the factor 4 in the error of the integrals | measured | none |
 | two labels ``(\psi, \theta, \zeta)`` never give one point of the first field | assumed here; the inverse map is in arXiv:2609.26742 | |
 
 The theory note is the LaTeX note with the derivations for the equilibrium codes that use these

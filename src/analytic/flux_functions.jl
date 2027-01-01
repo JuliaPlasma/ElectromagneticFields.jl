@@ -82,7 +82,8 @@ poloidal angle, toroidal angle) is right-handed.
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
 function. For [`ShearedTransformEquilibrium`](@ref) it is a ratio of two integrals, and an
-`ErrorException` says that they do not converge, as next to the label 1/2.
+`ErrorException` says that they do not converge, as next to the label 1/2, or that the result
+underflows to 0, as for a very large `|τ₁|`.
 """
 function rotational_transform(::Real, equ::AnalyticEquilibrium)
     _no_flux_function("rotational_transform", equ)

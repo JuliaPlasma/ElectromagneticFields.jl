@@ -365,11 +365,37 @@ end
     @test rotational_transform(0.02, ShearedTransformEquilibrium(4.0f0)) isa Float64
     @test rotational_transform(0.02f0, ShearedTransformEquilibrium()) isa Float64
 
-    # next to the label 1/2 the integrands are almost singular
+    # Inputs for which the trapezoidal rules with 32 and 64 points agree and are both wrong. In the
+    # first one they miss the narrow peaks of the toroidal integrand, in the other two the errors of
+    # the poloidal integrals are equal.
+    for (ϵ, S, τ₁, ψ) in ((400.0, 3.5, -100sin(π / 16), 0.1),
+        (0.01, 0.9317760359523092, 0.0, 0.32), (0.03, 0.9302906095996616, 0.0, 0.32))
+        exact = sheared_transform_reference(big.((ϵ, S, τ₁, ψ))...; n = 2^14)
+        equ = ShearedTransformEquilibrium(ϵ, S, 1.0, τ₁, ψ)
+        @test rotational_transform(ψ, equ) ≈ exact rtol = 1E-12
+    end
+
+    # narrow peaks at many places between the points, and integrands close to a singularity
+    for ϵ in (0.0, 0.1, 30.0), S in (0.7, 1.5, 1.6), ψ in (0.0, 0.1, 0.2), j in 0:3
+        τ₁ = ϵ / 2 * sin(j * π / 8 + 0.01)
+        exact = sheared_transform_reference(big.((ϵ, S, τ₁, ψ))...; n = 1000)
+        equ = ShearedTransformEquilibrium(ϵ, S, 1.0, τ₁, 0.1)
+        @test rotational_transform(ψ, equ) ≈ exact rtol = 1E-13
+    end
+
+    # the singularity at 2σ = ±iϵ is the nearest one here, and 256 bits show an error in its place
+    exact = sheared_transform_reference(big.((0.1, 0.69, 0.0, 0.2))...)
+    equ = ShearedTransformEquilibrium(big.((0.1, 0.69, 1.0, 0.0, 0.1))...)
+    @test rotational_transform(big(0.2), equ) ≈ exact rtol = 1E-70
+
+    # next to the label 1/2 the integrands are almost singular, and for a large ϵ the peaks are narrow
+    equ = ShearedTransformEquilibrium()
     @test_throws r"do not converge" rotational_transform(prevfloat(0.5), equ)
-    # every sample of the toroidal integrand underflows to 0 here
     @test_throws r"do not converge" rotational_transform(
-        0.1, ShearedTransformEquilibrium(1E5, 3.5, 1.0, 1.666E4, 0.1))
+        0.1, ShearedTransformEquilibrium(1E5))
+    # every sample of the toroidal integrand underflows to 0 here
+    @test_throws r"underflows to 0" rotational_transform(
+        0.1, ShearedTransformEquilibrium(4.0, 3.5, 1.0, 1E3, 0.1))
 end
 
 # The equilibria of the precompile workload are in the cache of a new session. This session may have

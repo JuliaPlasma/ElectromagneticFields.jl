@@ -176,8 +176,8 @@ throws an `ArgumentError` otherwise.
 ``\psi`` is defined for ``x > 0`` only. A flux surface that reaches ``x = 0`` is open there, and
 [`flux_surface`](@ref) throws an `ArgumentError` for each angle `θ` at which it has no point. The
 boundary ``\psi = 0`` of [`SolovevEquilibriumFRC`](@ref) is such a surface. The surfaces of that
-equilibrium are closed for ``\psi`` below about ``-2.376 \cdot 10^{-4}``, the smallest label on
-``x = 0``.
+equilibrium are closed for ``\psi`` below about ``-2.376 \cdot 10^{-4}``, the smallest limit of
+``\psi`` for ``x \to 0``.
 
 [`SolovevEquilibriumITER`](@ref), [`SolovevEquilibriumNSTX`](@ref) and
 [`SolovevEquilibriumFRC`](@ref) return this equilibrium with published parameters.

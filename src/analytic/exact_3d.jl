@@ -304,31 +304,44 @@ function flux_surface(ψ::Real, θ::Real, ζ::Real, equ::ShearedTransformEquilib
     [sqrt((H - equ.ϵ) / 2) * cos(ζ), sqrt((H + equ.ϵ) / 2) * sin(ζ), asin(sinz) / equ.λ]
 end
 
-# ι is the ratio of two mean values of smooth periodic functions. The trapezoidal rule converges
-# geometrically for them: twice the points square the error. So a change below eps^(3/4) means that
-# the finer value is exact to rounding.
+# ι is the ratio of two mean values of functions with the period 2π that are analytic in a strip
+# |Im| < δ about the real axis. The error of the trapezoidal rule with n points is of the order of
+# exp(-n δ), so δ gives the number of points. Two grids that agree are no evidence of convergence:
+# both can miss a narrow peak, or have the same error.
 function rotational_transform(ψ::Real, equ::ShearedTransformEquilibrium)
     _check_label(ψ, equ)
     T = float(promote_type(typeof(ψ), typeof(equ.ϵ)))
     k, k′ = sqrt(2 * T(ψ)), sqrt(1 - 2 * T(ψ))
 
-    toroidal(ζ) = 1 / hypot(k′, sinh(equ.ϵ * sin(2ζ) / 2 + equ.τ₁))
+    # the argument is 2ζ
+    toroidal(u) = 1 / hypot(k′, sinh(equ.ϵ * sin(u) / 2 + equ.τ₁))
     function poloidal(χ)
         σ = equ.S + atan(k * cos(χ), k′)
         1 / (hypot(2σ, equ.ϵ) * hypot(k′, k * cos(χ)))
     end
-    # `2 * T(π)`, because `2π` is a `Float64`.
-    total(f, n) = sum(i -> f(2 * T(π) * i / n), 1:n)
 
-    n = 32
-    ι = total(toroidal, n) / total(poloidal, n)
-    while n < 2^20
-        n *= 2
-        previous, ι = ι, total(toroidal, n) / total(poloidal, n)
-        # `<`, because both values are 0 where every sample of the toroidal integrand underflows
-        abs(ι - previous) < eps(T)^(3 // 4) * ι && return ι
+    # The toroidal integrand is singular where |Im(ϵ sin(u) / 2)| is at least asin(k′).
+    toroidal_strip = asinh(2 * asin(k′) / equ.ϵ)
+    # The poloidal one is singular at cos(χ) = ±i k′/k and, for S < π/2, at 2σ = ±i ϵ.
+    poloidal_strip = asinh(k′ / k)
+    if equ.S < T(π) / 2
+        pole = acos(k′ / k * tan(complex(T(equ.S), T(equ.ϵ) / 2)))
+        poloidal_strip = min(poloidal_strip, abs(imag(pole)))
     end
-    error("the integrals for the rotational transform do not converge for the label $ψ")
+
+    function mean(f, strip)
+        # the measured error is at most 4 exp(-n δ), relative
+        n = log(4 / eps(T)) / strip
+        n < 2^20 ||
+            error("the integrals for the rotational transform do not converge for the label $ψ")
+        # at least one point, because δ is `Inf` for a constant, which is the case for ϵ = 0 or k = 0
+        n = max(1, ceil(Int, n))
+        # `2 * T(π)`, because `2π` is a `Float64`.
+        sum(i -> f(2 * T(π) * i / n), 1:n) / n
+    end
+    ι = mean(toroidal, toroidal_strip) / mean(poloidal, poloidal_strip)
+    iszero(ι) && error("the rotational transform underflows to 0 for the label $ψ")
+    ι
 end
 
 const Exact3DEquilibrium = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium}
