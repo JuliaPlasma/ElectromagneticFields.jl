@@ -418,9 +418,10 @@ It throws an `ArgumentError`
 It can also refuse a point just inside the boundary where the derivative is nearly singular. There a
 rounding error of the map moves the computed solution by much more than a rounding error, so the
 solution can fall outside the boundary. This can occur at a condition number of ``DF`` that is several
-orders of magnitude below the inverse of the machine epsilon. Where it is still closer to that
-value, for example on the axis, the iteration can stop, because a step there changes the residual by less
-than its rounding error. Then a point far inside the boundary can be refused too.
+orders of magnitude below the inverse of the machine epsilon. At a start of the iteration it can be still
+closer to that value. Then the iteration can stop at once, because only very small fractions of the step
+lower the residual, and they lower it by less than its rounding error. Where it stops at both starts, on
+the axis and on the boundary, a point far inside the boundary is refused too.
 
 With the flux functions the inverse exists. Here the surfaces are ``X^2 + Y^2 = \psi``, and the boundary
 is the one with the label 1/4:
