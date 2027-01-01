@@ -62,6 +62,67 @@ end
         -0.02, π / 2, 0.0, equ)
 end
 
+"The largest error of the label at 721 angles, and the number of angles without a point."
+function label_error(ψ, equ)
+    largest, refused = 0.0, 0
+    for θ in range(0, 2π; length = 721)
+        x = try
+            flux_surface(ψ, θ, 0.0, equ)
+        catch e
+            e isa ArgumentError && endswith(e.msg, "is not closed") || rethrow()
+            refused += 1
+            continue
+        end
+        # `max` keeps a NaN
+        largest = max(largest, abs(flux_label(x, equ) - ψ))
+    end
+    largest, refused
+end
+
+@testset "$(rpad("Solov'ev surfaces that are open at x = 0", 60))" begin
+    frc = SolovevEquilibriumFRC()
+    x₀ = magnetic_axis(0.0, frc)[1]
+    # the direction from the axis to the point (0, y)
+    θ(y) = atan(-y, -x₀)
+
+    for y in (4, 7, 8.5, -4, -7, -8.5)
+        @test_throws r"^ArgumentError: the flux surface with the label .* is not closed" flux_surface(
+            0.0, θ(y), 0.0, frc)
+    end
+    # at ±3.9 one step of the search goes over both the surface and x = 0
+    for y in (3, 3.9, 9, -3, -3.9, -9)
+        x = flux_surface(0.0, θ(y), 0.0, frc)
+        @test x[1] > 0
+        @test flux_label(x, frc) ≈ 0 atol = 1E-12
+    end
+
+    # ψ = x⁴/8 - x²/4 - 1/10 is -1/10 at x = 0, so the surface has no point between the axis and there
+    equ = SolovevEquilibrium{Float64}(
+        1.0, 1.0, 0.5, 1.0, 0.0, 0.0, [-0.1, -0.25, 0.0, 0.0, 0.0, 0.0, 0.0])
+    @test_throws r"^ArgumentError: the flux surface with the label .* is not closed" flux_surface(
+        -0.02, π, 0.0, equ)
+    @test flux_label(flux_surface(-0.02, 0.0, 0.0, equ), equ) ≈ -0.02 atol = 1E-12
+
+    for equ in (SolovevEquilibriumITER(), SolovevEquilibriumNSTX(), frc)
+        ψ₀ = flux_label(magnetic_axis(0.0, equ), equ)
+        for f in (0.01, 0.1, 0.5)
+            largest, refused = label_error(f * ψ₀, equ)
+            @test largest ≤ 1E-12
+            @test refused == 0
+        end
+        largest, refused = label_error(0.0, equ)
+        @test largest ≤ 1E-12
+        @test (refused > 0) == (equ === frc)
+    end
+
+    # the smallest label on x = 0 separates the closed surfaces of the FRC from the open ones
+    limit = minimum(y -> flux_label([1E-9, y, 0.0], frc), range(0, 10; length = 10_001))
+    @test limit ≈ -2.376E-4 rtol = 1E-3
+    @test label_error(1.001 * limit, frc)[2] == 0
+    @test_throws r"^ArgumentError: the flux surface with the label .* is not closed" flux_surface(
+        0.999 * limit, θ(7.128), 0.0, frc)
+end
+
 @testset "$(rpad("Pressure of the Solov'ev equilibria", 60))" begin
     ξ = SVector(1.1, 0.1, 0.3)
 

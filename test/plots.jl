@@ -216,6 +216,24 @@ end
     @test_throws "ArgumentError: boundary_label is not defined" plot_flux_surfaces(ThetaPinchEquilibrium())
     @test_throws "ArgumentError: flux_surface is not defined" plot_flux_surfaces(SolovevXpointEquilibriumITER())
 
+    # the boundary of the FRC is open at x = 0, and a surface inside it is closed
+    frc = SolovevEquilibriumFRC()
+    @test_throws r"^ArgumentError: the flux surface with the label .* is not closed" plot_flux_surfaces(frc)
+    inside = flux_label(magnetic_axis(0, frc), frc) / 100
+    # The smallest and the largest label that have a surface. On the last surface of the first field
+    # |B| is NaN at some vertices. In the second one the labels of the cross-section round upwards.
+    symmetric = ConstantTransformEquilibrium(0.5, 0.0, prevfloat(0.0625))
+    asymmetric = ConstantTransformEquilibrium(0.7, 0.5, prevfloat((1 - 0.75 * 0.7)^2 / 4))
+    mktempdir() do dir
+        for (n, (equ, label)) in enumerate(((frc, inside), (equ, 0),
+            (symmetric, symmetric.ψ_b), (asymmetric, asymmetric.ψ_b)))
+            fig = plot_flux_surfaces(equ; labels = label)
+            @test all(isfinite, surfaces(axis3(fig))[1].colorrange[])
+            Makie.save(joinpath(dir, "$n.png"), fig)
+            @test filesize(joinpath(dir, "$n.png")) > 10_000
+        end
+    end
+
     # the two exact equilibria have this picture as their default one
     for equ in (equ, ShearedTransformEquilibrium())
         fig = plot_equilibrium(equ; opts..., colorbar = false)

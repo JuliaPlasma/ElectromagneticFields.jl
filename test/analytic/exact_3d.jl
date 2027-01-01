@@ -208,6 +208,22 @@ end
             @test pressure(flux_surface(equ.ψ_b, T(0.3), ζ, equ), equ) ≈ 0 atol = 1000eps(T)
         end
     end
+
+    # rounding gives no point of the axis a label below 0, which has no surface
+    for (;equ) in cases(Float64), ζ in range(0, 2π; length = 101)
+
+        @test flux_label(magnetic_axis(ζ, equ), equ) ≥ 0
+    end
+
+    # an integer or a rational number does not decide the element type
+    for equ in (ConstantTransformEquilibrium(0.5f0), ShearedTransformEquilibrium(4.0f0))
+        @test flux_surface(0, 1.0f0, 1.0f0, equ) isa Vector{Float32}
+        @test flux_surface(0.01f0, 1, 1.0f0, equ) isa Vector{Float32}
+        @test flux_surface(0.01f0, 1.0f0, 1, equ) isa Vector{Float32}
+        @test flux_surface(1 // 100, 1, 1, equ) isa Vector{Float32}
+        @test magnetic_axis(0, equ) isa Vector{Float32}
+        @test flux_surface(0.01, 1.0f0, 1.0f0, equ) isa Vector{Float64}
+    end
 end
 
 @testset "$(rpad("Labels without a surface", 60))" begin
@@ -351,6 +367,9 @@ end
 
     # next to the label 1/2 the integrands are almost singular
     @test_throws r"do not converge" rotational_transform(prevfloat(0.5), equ)
+    # every sample of the toroidal integrand underflows to 0 here
+    @test_throws r"do not converge" rotational_transform(
+        0.1, ShearedTransformEquilibrium(1E5, 3.5, 1.0, 1.666E4, 0.1))
 end
 
 # The equilibria of the precompile workload are in the cache of a new session. This session may have

@@ -418,13 +418,14 @@ function plot_flux_surfaces(equ; size = nothing, figure = NamedTuple(), kwargs..
 end
 
 # The cross-section at `ζ`, as chart coordinates on a grid of angles and radii, from the magnetic
-# axis to the surface `ψ`. The axis itself comes from `magnetic_axis`, because its computed label can
-# lie below the smallest one that `flux_surface` accepts.
+# axis to the surface `ψ`. The axis itself comes from `magnetic_axis`, because `flux_surface` gives a
+# small ring where the computed label of the axis is not exactly the smallest one.
 function crosssection(equ, ψ, θ, ζ; nr = 17)
     axis = magnetic_axis(ζ, equ)
     ψ₀ = flux_label(axis, equ)
-    # the label grows with the square of the distance from the axis
-    labels = [ψ₀ + r^2 * (ψ - ψ₀) for r in range(0, 1; length = nr)]
+    # The label grows with the square of the distance from the axis. Rounding must not move one
+    # beyond `ψ`, which can be the last label that has a surface.
+    labels = [min(ψ₀ + r^2 * (ψ - ψ₀), ψ) for r in range(0, 1; length = nr)]
     [j == 1 ? axis : flux_surface(labels[j], t, ζ, equ) for t in θ, j in 1:nr]
 end
 
@@ -467,7 +468,9 @@ function plot_flux_surfaces!(position::Position, equ;
 
     field = FieldFunctions(equ)
     strengths = [[B(field, 0.0, ξ) for ξ in sheet] for sheet in sheets]
-    limits = extrema(Iterators.flatten(strengths))
+    # Next to the last surface of an exact equilibrium, rounding can put a point where the formula of
+    # the field has no real value. Makie accepts the colour NaN at a vertex, but not as a limit.
+    limits = extrema(Iterators.filter(isfinite, Iterators.flatten(strengths)))
 
     azimuth = cut === nothing ? 1.275π : cutazimuth(equ, field, sum(cut) / 2)
     # a torus is flat and the three axes have one scale, so the z axis is short and the labels of

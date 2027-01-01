@@ -123,9 +123,15 @@ The picture exists for each equilibrium with methods of [`flux_surface`](@ref),
 [`ShearedTransformEquilibrium`](@ref) and [`SolovevEquilibrium`](@ref). Any other equilibrium throws
 an `ArgumentError`.
 
+The boundary ``ψ = 0`` of [`SolovevEquilibriumFRC`](@ref) is open at the axis of symmetry ``x = 0``, so
+the default `labels` throw the `ArgumentError` of [`flux_surface`](@ref) for it. Its surfaces are
+closed for labels below about ``-2.376 \\cdot 10^{-4}``, and
+`labels = flux_label(magnetic_axis(0, equ), equ) / 100` draws a closed one.
+
 # Keyword Arguments
 
-  - `labels = (boundary_label(equ),)`: the flux labels of the surfaces
+  - `labels = (boundary_label(equ),)`: the flux labels of the surfaces. An open surface is drawn
+    without an error where no angle of a coarse grid, which `nθ` sets, lies in its gap
   - `cut = (0, π/2)`: the range of the toroidal angle `ζ` of [`flux_surface`](@ref) that is removed
     from each surface, or `nothing`. The two cross-sections at its ends are drawn, from the magnetic
     axis to the outermost surface

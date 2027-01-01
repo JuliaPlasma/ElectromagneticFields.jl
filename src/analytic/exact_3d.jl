@@ -117,10 +117,15 @@ function flux_label(x::AbstractVector, equ::ConstantTransformEquilibrium)
     B² = ((g * x[1] - a * F * x[2] / b)^2 + (g * x[2] + b * F * x[1] / a)^2) / s^2 +
          (1 - s - 2 * equ.τ₀ * x[3])^2
     Q = Ω² * (x[1]^2 + x[2]^2 + 4 * x[3]^2) / 2 + 2 * equ.τ₀ * x[3]
-    Ω² * (Q + B² / 2 - 1 + equ.τ₀^2 / (2 * Ω²) + Ω² * equ.ϵ^2 / 2) / 2
+    # The label is a square, but next to the axis the sum can round below zero.
+    max(Ω² * (Q + B² / 2 - 1 + equ.τ₀^2 / (2 * Ω²) + Ω² * equ.ϵ^2 / 2) / 2, 0)
 end
 
 _pressure_slope(equ::ConstantTransformEquilibrium) = -2 / (1 - equ.τ₀^2)
+
+# The arguments of `flux_surface` in one floating-point type. Without it the square root or the sine
+# of an integer is a `Float64`, whatever the type of the equilibrium.
+_float_arguments(ψ, θ, ζ, ϵ) = float.(promote(ψ, θ, ζ, ϵ))[1:3]
 
 function _check_label(ψ, equ::ConstantTransformEquilibrium)
     0 ≤ ψ < _last_label(equ.ϵ, equ.τ₀) || _no_flux_surface(ψ, equ)
@@ -128,6 +133,7 @@ end
 
 function flux_surface(ψ::Real, θ::Real, ζ::Real, equ::ConstantTransformEquilibrium)
     _check_label(ψ, equ)
+    ψ, θ, ζ = _float_arguments(ψ, θ, ζ, equ.ϵ)
     Ω² = 1 - equ.τ₀^2
     Ω = sqrt(Ω²)
     q = (sqrt(ψ) * cis(θ) - Ω² * equ.ϵ / 2) * cis(-2ζ)
@@ -288,6 +294,7 @@ end
 
 function flux_surface(ψ::Real, θ::Real, ζ::Real, equ::ShearedTransformEquilibrium)
     _check_label(ψ, equ)
+    ψ, θ, ζ = _float_arguments(ψ, θ, ζ, equ.ϵ)
     k = sqrt(2ψ)
     sinz = -k * sin(θ)
     cosz = sqrt(1 - sinz^2)
@@ -318,10 +325,10 @@ function rotational_transform(ψ::Real, equ::ShearedTransformEquilibrium)
     while n < 2^20
         n *= 2
         previous, ι = ι, total(toroidal, n) / total(poloidal, n)
-        abs(ι - previous) ≤ eps(T)^(3 // 4) * ι && return ι
+        # `<`, because both values are 0 where every sample of the toroidal integrand underflows
+        abs(ι - previous) < eps(T)^(3 // 4) * ι && return ι
     end
-    error("the integrals for the rotational transform do not converge for the label $ψ, ",
-        "which is too close to 1/2")
+    error("the integrals for the rotational transform do not converge for the label $ψ")
 end
 
 const Exact3DEquilibrium = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium}

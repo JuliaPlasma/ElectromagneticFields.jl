@@ -131,8 +131,12 @@ segment ``x = 0``, ``|y| \le \sqrt{\epsilon}``, where the square root of the for
 cut and the field is `NaN`. No flux surface meets that segment.
 
 [`rotational_transform`](@ref) evaluates two integrals with the trapezoidal rule, which converges
-geometrically. Next to the label ``1/2`` the integrands are too close to a singularity, and the
-function throws an error; for the default parameters this happens within about ``10^{-8}`` of it.
+geometrically. Where the integrals do not converge, the function throws an error. This happens next to
+the label ``1/2``, where the integrands are too close to a singularity; for the default parameters it
+is within about ``10^{-8}`` of it. For ``\epsilon = 0`` it also happens next to the label
+``\frac{1}{2} \sin^2 S`` for ``S < \pi/2``, and for every label where ``\epsilon`` is very large; with
+the default ``S`` and ``\tau_1`` the integrals converge for ``\epsilon = 10^4`` and not for
+``3 \cdot 10^4``.
 
 
 ## The Rotational Transform and its Sign

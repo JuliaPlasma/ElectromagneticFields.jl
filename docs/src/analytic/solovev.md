@@ -146,6 +146,63 @@ pressure(magnetic_axis(0, equ), equ)
 ```
 
 
+## Magnetic Axis and Flux Surfaces
+
+The flux function is known in closed form, and its level sets are not. So [`magnetic_axis`](@ref) and
+[`flux_surface`](@ref) find their points numerically.
+
+**Magnetic axis.** ``\psi`` is even in ``y``, so ``\partial_y \psi = 0`` on the midplane ``y = 0``, and
+a minimum of ``\psi (x, 0)`` there is a stationary point of ``\psi``. A golden-section search finds it
+in ``[1 - \epsilon, 1 + \epsilon]``. Each step evaluates ``\psi`` at two inner points and keeps the
+part of the interval with the smaller value, which is ``(\sqrt{5} - 1) / 2 \approx 0.618`` of its
+length. Next to the minimum ``x_0``
+```math
+\psi (x, 0) = \psi (x_0, 0) + \tfrac{1}{2} \, \partial_x^2 \psi (x_0, 0) \, (x - x_0)^2 + \dots ,
+```
+so values of ``\psi`` with the relative rounding ``\varepsilon`` determine ``x_0`` only to the order of
+``\sqrt{\varepsilon}``. The search stops when the length of the interval is
+about ``\sqrt{\varepsilon}``, which is of the order of ``10^{-8}`` in double precision. The error of the label of the
+axis is the square of that, of the order of ``\varepsilon``.
+
+**Flux surface.** The point with the angle ``\theta`` is the first one on the ray
+```math
+x (r) = x_0 + r \cos \theta , \qquad y (r) = - r \sin \theta , \qquad r \ge 0 ,
+```
+where ``\psi`` reaches the label. Steps of ``\epsilon / 100`` in ``r`` go outwards until ``\psi`` is not
+below the label any more. Then bisection halves the last step as often as the number type has digits,
+53 times in double precision. The error of ``r`` after ``n`` halvings is at most
+``2^{-n-1} \epsilon / 100``, so rounding decides the accuracy. The test suite finds the label to
+``10^{-12}`` on the surfaces of the three named configurations.
+
+**Assumptions.** ``\psi (x, 0)`` has one minimum between the two equatorial points, and ``\psi`` does
+not cross the label twice within one step. The code does not check either of them.
+
+**Open surfaces.** ``\psi`` contains ``\ln x`` and is defined for ``x > 0`` only. A surface that
+reaches the axis of symmetry ``x = 0`` is open there, and a ray can reach ``x = 0`` before the label.
+The search cannot tell that from a crossing while it runs: it takes a point without a value for one
+beyond the surface, and bisection then ends at ``x = 0``. So the function looks at the label of the
+point after the bisection, and throws an `ArgumentError` where it has no value. It throws the same
+error for a ray that has not reached the label at ``r = 4 \epsilon \max (1, \kappa)``, which is more
+than the diagonal of the plasma.
+
+The boundary ``\psi = 0`` of `SolovevEquilibriumFRC` is such an open surface. On the axis of symmetry
+```math
+\psi (0, y) = c_1 + c_3 \, y^2 + 2 \, c_5 \, y^4 + 8 \, c_7 \, y^6 ,
+```
+and for this configuration the smallest value is about ``-2.376 \cdot 10^{-4}``, at
+``|y| \approx 7.13``. The surfaces with a smaller label do not reach ``x = 0`` and are closed. The label
+of the axis is ``-0.482``, so a hundredth of it gives a closed surface next to the boundary:
+
+```@example solovev
+equ = SolovevEquilibriumFRC()
+fig = plot_flux_surfaces(equ; labels = flux_label(magnetic_axis(0, equ), equ) / 100)
+save("solovev_frc.png", fig) # hide
+nothing # hide
+```
+
+![Closed flux surface of the field reversed configuration](solovev_frc.png)
+
+
 ## Evaluating the Field
 
 ```@example solovev

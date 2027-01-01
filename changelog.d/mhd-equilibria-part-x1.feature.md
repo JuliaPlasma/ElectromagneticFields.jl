@@ -10,7 +10,9 @@
   `flux_surface` and `rotational_transform`. The two exact three-dimensional equilibria have all six,
   `SolovevEquilibrium` has all but the last, and `SolovevXpointEquilibrium` has the first three. The
   pressure of a Solov'ev equilibrium exists for `α = 0` only, because its toroidal field is in force
-  balance with a pressure in that case alone. A missing function throws an `ArgumentError`.
+  balance with a pressure in that case alone. A missing function throws an `ArgumentError`, and so
+  does `flux_surface` at an angle where a surface is open, as the boundary of
+  `SolovevEquilibriumFRC` is at `x = 0`.
 - **`plot_flux_surfaces` and `plot_flux_surfaces!` draw flux surfaces in three dimensions**, with `|B|`
   as colour, a cut that shows the cross-sections, and field lines on request. They work for the two
   exact three-dimensional equilibria and for `SolovevEquilibrium`, and need Makie like

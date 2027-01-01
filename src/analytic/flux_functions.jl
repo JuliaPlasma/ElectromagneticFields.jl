@@ -61,7 +61,10 @@ definition depends on the equilibrium, and the documentation of each type gives 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
 function. [`ConstantTransformEquilibrium`](@ref) and [`ShearedTransformEquilibrium`](@ref) also have
 the surfaces between the boundary and the last surface of the field. [`SolovevEquilibrium`](@ref) has
-none beyond the boundary.
+none beyond the boundary. Its surfaces can be open at the axis of symmetry ``x = 0``, as the boundary
+``ψ = 0`` of [`SolovevEquilibriumFRC`](@ref) is, while the surfaces of that equilibrium with a label
+below about ``-2.376 \\cdot 10^{-4}`` are closed. An angle `θ` without a point on an open surface
+throws an `ArgumentError`.
 """
 function flux_surface(::Real, ::Real, ::Real, equ::AnalyticEquilibrium)
     _no_flux_function("flux_surface", equ)
@@ -78,7 +81,8 @@ about the axis in the half-plane with ``R`` to the right and ``z`` up, so that (
 poloidal angle, toroidal angle) is right-handed.
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
-function.
+function. For [`ShearedTransformEquilibrium`](@ref) it is a ratio of two integrals, and an
+`ErrorException` says that they do not converge, as next to the label 1/2.
 """
 function rotational_transform(::Real, equ::AnalyticEquilibrium)
     _no_flux_function("rotational_transform", equ)
