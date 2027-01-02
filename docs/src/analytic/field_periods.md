@@ -179,12 +179,12 @@ parameters, for a knot above all.
 
 ### The Three Families and the Knots
 
-| | ``m_2`` | ``N`` | necessary condition on ``\rho_a`` | ``\iota`` in the paper's range | chart |
+| | ``m_2`` | ``N`` | necessary condition on ``\rho_a`` | ``\iota`` | chart |
 |:--|:--|:--|:--|:--|:--|
 | family 1 | ``N + 1`` | ``\ge 1`` | ``\rho_a \ge 1`` | 0 | right-handed |
 | family 2 | 1 | ``\ge 2`` | ``\rho_a < \rho_*`` | 0 | right-handed |
 | | 1 | ``\ge 3`` | ``\rho_* < \rho_a`` and ``\rho_a^2 < \frac{(N + 2)(N - 1)}{(N + 1)(N - 2)}`` | ``s N`` | left-handed |
-| family 3 | ``1 - N`` | ``\ge 2`` | ``(N - 2) \, \rho_a^{2N - 2} < \frac{3N - 2}{2N - 1}`` | ``s N`` | left-handed |
+| family 3 | ``1 - N`` | ``\ge 2`` | ``(N - 2) \, \rho_a^{2N - 2} < \frac{3N - 2}{2N - 1}`` | ``s N`` for ``\lvert C_2 \rvert < C_3 - C_1`` at ``\rho_a``, else ``- s N (N - 2)`` | left-handed |
 | knots | ``1 < \lvert m_2 \rvert < N`` | ``\ge 3`` | | | |
 
 The border of the two parts of family 2 is
@@ -192,14 +192,14 @@ The border of the two parts of family 2 is
 \rho_*^4 = \frac{(N + 2) (N - 1)^2}{(N - 2) (N + 1)^2} ,
 ```
 and there is none for ``N = 2``, where the whole family belongs to the first line.
-[Limits of the Axis](@ref) derives these conditions. For family 1, every ``\rho_a \ge 1`` has an axis. For
-the others, the minimum of ``H (\rho, 0)`` can restrict ``\rho_a`` further, and the constructor tests it.
-Family 3 with ``N \ge 4`` has ``|m_2| > 1`` and is also in the range of the knots, which is no separate
-construction. The same formulas give fields with other mode numbers, and with a smaller ``\rho_a`` for
+[Limits of the Axis](@ref) derives these conditions, and the section on the rotational transform below
+gives ``\iota``. For family 3 with ``N = 3``, ``\iota`` is ``- 3 s`` for ``\rho_a`` below about 0.638 and
+``3 s`` above it. For family 1, every ``\rho_a \ge 1`` has an axis. For the others, the minimum of
+``H (\rho, 0)`` can restrict ``\rho_a`` further, and the constructor tests it. Family 3 with ``N \ge 4``
+has ``|m_2| > 1`` and is also in the range of the knots, which is no separate construction. The same formulas give fields with other mode numbers, and with a smaller ``\rho_a`` for
 ``m_2 = N + 1``.
 
-These are the parameters of the figures 1 to 3 and 7 of the paper. The paper does not use the parameter
-``s``; the sign here is a choice.
+These are the parameters of the figures 1 to 3 and 7 of the paper. The sign ``s`` is a choice of this page.
 
 | ``N`` | ``m_2`` | ``\rho_a`` | ``\psi_b`` | ``s`` | ``\iota`` | kind |
 |:--|:--|:--|:--|:--|:--|:--|
@@ -223,6 +223,14 @@ The label is half the difference of two values of ``H``, and has the rounding er
 with ``N = 5``, ``m_2 = 2`` and ``\rho_a = 1/2``, ``H`` is about 1900 on the axis and ``\psi_b = 1/2``. So
 [`from_cartesian`](@ref) accepts a label above ``\psi_b`` by a multiple of this error.
 
+**In `Float32`, [`from_cartesian`](@ref) can accept a point that is 1 % outside the boundary.** The
+rounding error of a cartesian point, seen in the chart, grows with the norm of ``DF^{-1}``. Next to a
+boundary where the chart is nearly singular, this error can exceed 1 % of the distance from the axis. The
+coordinates that come back are then outside the region by no more than the bound of the test suite for the
+error of the inverse map, 1000 `eps` times
+``1 + \lVert DF^{-1} \rVert \, (1 + \lVert \mathbf{x} \rVert)``. In `Float64`, the test suite finds every
+point refused that is 1 % outside the boundary of an example.
+
 
 ## The Rotational Transform and its Sign
 
@@ -232,7 +240,7 @@ with a toroidal and a poloidal angle does not apply, and [`rotational_transform`
 number** of a field line with the magnetic axis. Both curves have the direction of ``\mathbf{B}``.
 
 **The sign is opposite to the one in the paper.** For the families 2 and 3 with ``\iota \ne 0`` the paper
-gives ``- s N``, and the linking number is ``+ s N``.
+gives ``- s N``. The linking number for its figures is ``+ s N``.
 
 The code uses a closed form, ``\iota = s N k``. With the amplitudes, ``D_-`` and
 ``\mathcal{J} = c_0`` on the axis, and with ``[\,\cdot\,]`` equal to 1 for a true statement and to 0 for a
@@ -529,8 +537,8 @@ checks
   boundary and one just outside it can have the same image, and this condition separates them.
 * A solution is accepted when its label is not above ``\psi_b`` by more than its rounding error, which the
   size of ``H`` and the gradient of the label give, and when ``\rho`` is between the two points of the
-  boundary with ``\eta = 0``. Without the second condition, a point behind a maximum of the label would
-  pass.
+  boundary with ``\eta = 0``, up to rounding. Without the second condition, a point behind a
+  maximum of the label would pass.
 
 
 ## What is Proved, Measured and Assumed
@@ -542,7 +550,7 @@ checks
 | orientation and conditions of the three families | proved above | none |
 | the map is one-to-one inside the boundary | assumed; the package does not test it | none |
 | closed form of ``\iota`` | found and checked by a numerical scan, not proved | none |
-| ``\iota`` of 23 examples | measured with the Gauss integral in the test suite | |
+| ``\iota`` of 25 parameter sets | measured with the Gauss integral in the test suite | |
 | field, map and determinant in the code | compared with the formulas of the paper in the test suite, in three precisions | |
 | inverse map | measured: the test suite maps points inside the boundary to space and back | |
 | the boundary is regular for each ``\psi_b`` that the constructor accepts | assumed between the points of its grid; measured for the examples in the test suite | |

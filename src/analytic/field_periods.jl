@@ -96,8 +96,7 @@ struct FieldPeriodEquilibrium{T <: Real} <: MappedEquilibrium
 
         (; p, q, G, D₊, D₋) = _field_period_sums(ρₐ, N, m₂)
         radicand = G * (sign(m₁) * p - q) * D₋ / (T(m₂)^3 * D₊)
-        0 ≤ radicand < Inf ||
-            throw(ArgumentError("there is no magnetic axis at ρₐ = $ρₐ"))
+        radicand ≥ 0 || throw(ArgumentError("there is no magnetic axis at ρₐ = $ρₐ"))
         iszero(radicand) && m₁ > 1 &&
             throw(ArgumentError("the magnetic axis crosses itself at ρₐ = $ρₐ"))
 
@@ -107,11 +106,12 @@ struct FieldPeriodEquilibrium{T <: Real} <: MappedEquilibrium
             y -> ForwardDiff.derivative(ρ -> _field_period_height(ρ, modes), y), ρₐ)
         curvature > 0 || throw(ArgumentError("there is no magnetic axis at ρₐ = $ρₐ"))
 
-        # 1/64 of the distance to the boundary where H is a parabola
-        step = max(sqrt(4 * ψ_b / curvature) / 64, 16 * eps(ρₐ))
+        # 1/64 of the distance to the boundary where H is a parabola. A label below the rounding error of
+        # H would give a step that does not change ρ.
+        Hₐ = _field_period_height(ρₐ, modes)
+        step = sqrt(4 * max(ψ_b, eps(Hₐ)) / curvature) / 64
         ρ₋ = _field_period_extent(modes, ρₐ, ψ_b, -step)
         ρ₊ = _field_period_extent(modes, ρₐ, ψ_b, step)
-        Hₐ = _field_period_height(ρₐ, modes)
         _field_period_regular(modes, Hₐ, ρₐ, ψ_b, ρ₋, ρ₊) || throw(ArgumentError(
             "the chart is singular inside the surface with the label ψ_b = $ψ_b"))
 
@@ -210,7 +210,7 @@ function _field_period_regular(modes, Hₐ, ρₐ, ψ_b, ρ₋, ρ₊)
         ρ = ρ₋ + (ρ₊ - ρ₋) * i / 128
         c₀, c₂ = _field_period_determinant(ρ, modes)
         C₄ = _field_period_amplitudes(ρ, modes).C₄
-        η² = max(2 * ψ_b + Hₐ - _field_period_height(ρ, modes), 0) / (modes.m₂ * C₄)^2
+        η² = (2 * ψ_b + Hₐ - _field_period_height(ρ, modes)) / (modes.m₂ * C₄)^2
         sign(c₀) == sign(c₀ - c₂ * η²) == sign_on_axis
     end
 end
@@ -300,7 +300,7 @@ function _inside(equ::FieldPeriodEquilibrium{S}, ξ::SVector{3, T}, label, size)
     slope = ForwardDiff.gradient(y -> flux_label(y, equ), ξ)
     gradient = transpose(_tangent(equ, ξ)) \ slope    # in space
     tolerance = (8 * precision * equ.Hₐ + 32 * eps(T) * size * norm(gradient)) / equ.ψ_b
-    slack = 2048 * precision * equ.ρₐ
+    slack = 2^14 * precision * equ.ρₐ    # the label decides close to the boundary
     label(ξ) ≤ 1 + tolerance && equ.ρ₋ - slack ≤ ξ[1] ≤ equ.ρ₊ + slack
 end
 

@@ -169,9 +169,7 @@ function regular(e, ψ_b; n = 40_000)
         while true
             ρ += side * ρₐ / n
             previous, ψ = ψ, exact.label((ρ, 0.0, 0.0))
-            ρ > 0 && exact.D(ρ, 1) * exact.D(ρₐ, 1) > 0 || return false
-            # a label of infinite height lies between two points with different signs of D₋
-            exact.D(ρ, -1) * exact.D(ρₐ, -1) > 0 || return previous > 0.9 * ψ_b
+            ρ > 0 && all(σ -> exact.D(ρ, σ) * exact.D(ρₐ, σ) > 0, (1, -1)) || return false
             ψ ≥ ψ_b && return true
             ψ > previous || return false
             η = sqrt(2 * (ψ_b - ψ)) / (e[2] * exact.C₄(ρ))
@@ -204,12 +202,18 @@ end
     ending = r"^ArgumentError: the surfaces end before the label"
     singular = r"^ArgumentError: the chart is singular inside the surface"
     @test_throws ending FieldPeriodEquilibrium(3, 1, 1.12, 0.5)
-    @test_throws singular FieldPeriodEquilibrium(3, 4, 1.0, 50.0)
+    @test_throws singular FieldPeriodEquilibrium(3, 1, 0.75, 0.5)
+    # C₂ = 0, so the label is finite at the zero of D₋
+    @test_throws ending FieldPeriodEquilibrium(3, 4, 1.0, 50.0)
     # labels at the ends of the number range
     for ψ_b in (1E100, floatmax(Float64))
         @test !accepted(3, 4, 1.0, ψ_b)
     end
     @test accepted(3, 4, 1.0, 1E-12)
+    # rounding decides about a label far below the error of H, but the constructor ends
+    for e in FIELD_PERIOD_EXAMPLES
+        @test accepted(e[1:3]..., 1E-40, e[5]) isa Bool
+    end
 end
 
 @testset "$(rpad("Flux functions", 60))" begin
@@ -258,7 +262,9 @@ end
 end
 
 @testset "$(rpad("Rotational transform", 60))" begin
-    for e in FIELD_PERIOD_EXAMPLES
+    # The last two reach cases of the closed form that no example has: |C₂| < C₁ - C₃ with D₋ < 0, and
+    # |C₂| > |C₁ - C₃| with m₂ < 0.
+    for e in [FIELD_PERIOD_EXAMPLES; (3, 4, 0.8, 0.01, 1, -3); (3, -2, 0.5, 0.05, 1, -3)]
         equ = build(Float64, e)
         field = FieldFunctions(equ)
         ψ_b = boundary_label(equ)
@@ -293,11 +299,32 @@ end
                 chart_distance(y, ξ) ≤ inverse_error(field, ξ, x)
         end
         @test all(check, points(T, equ))
-        # many points, a third of them on the boundary
-        @test all(1:60) do i
+        # many points, a third of them on the boundary, because some parts of an example are hard to reach
+        @test all(1:600) do i
             ψ = T(e[4]) * (i % 3 == 0 ? one(T) : T(rand(rng)))
             check(SVector{3, T}(flux_surface(ψ, T(2π * rand(rng)), T(2π * rand(rng)), equ)))
         end
+        # the two ends of the boundary, where ρ has its extreme values
+        @test all(Iterators.product((T(0), T(π)), range(0, 6; length = 50))) do (θ, ζ)
+            check(SVector{3, T}(flux_surface(T(e[4]), θ, T(ζ), equ)))
+        end
+    end
+
+    # The determinant of this chart is zero close to the boundary. A point just outside has the same image
+    # as one on the boundary there, up to the rounding error of Float32.
+    equ = build(Float32, FIELD_PERIOD_EXAMPLES[7])
+    field = FieldFunctions(equ)
+    angles = [(θ, ζ)
+              for θ in [range(1.25, 1.45; length = 20); range(4.85, 5.05; length = 20)]
+              for ζ in range(0, 6; length = 40)]
+    append!(angles, [
+        (5.1187983, 5.5419946), (5.1968875, 5.540596), (1.1783608, 0.71277004)])
+    @test all(angles) do (θ, ζ)
+        ξ = SVector{3, Float32}(flux_surface(0.02f0, Float32(θ), Float32(ζ), equ))
+        x = to_cartesian(field, 0.0f0, ξ)
+        y = from_cartesian(field, 0.0f0, x)
+        orientation(field) * det(DF(field, 0.0f0, y)) > 0 &&
+            chart_distance(y, ξ) ≤ inverse_error(field, ξ, x)
     end
 
     equ = build(BigFloat, FIELD_PERIOD_EXAMPLES[3])
@@ -311,7 +338,7 @@ end
         equ = build(S, e)
         field = FieldFunctions(equ)
         top = flux_surface(boundary_label(equ), T(π) / 2, T(0.1), equ)
-        for ξ in [vec(points(T, equ)); SVector{3, T}(top)]
+        for ξ in push!(vec(points(T, equ)), SVector{3, T}(top))
             x = to_cartesian(field, zero(T), ξ)
             y = from_cartesian(field, zero(T), x)
             @test y isa SVector{3, T}
@@ -325,12 +352,22 @@ end
     for T in (Float32, Float64), e in FIELD_PERIOD_EXAMPLES
 
         equ = build(T, e)
-        for θ in (0.0, 2.5), ζ in (0.3, 2.0)
-
-            ξ = flux_surface(boundary_label(equ), T(θ), T(ζ), equ)
-            axis = magnetic_axis(T(ζ), equ)
-            x = to_cartesian(axis + T(1.01) * (ξ - axis), equ)
-            @test_throws message from_cartesian(x, equ)
+        field = FieldFunctions(equ)
+        # Next to a nearly singular chart the rounding error of a Float32 point exceeds the distance of 1 %
+        # from the boundary. Then the point may pass, with coordinates inside that error.
+        function refused(ξ)
+            axis = magnetic_axis(ξ[2], equ)
+            x = SVector{3, T}(to_cartesian(axis + T(1.01) * (ξ - axis), equ))
+            y = try
+                from_cartesian(field, zero(T), x)
+            catch err
+                err isa ArgumentError || rethrow()
+                return occursin("is not inside the boundary", err.msg)
+            end
+            T == Float32 && chart_distance(y, ξ) ≤ inverse_error(field, y, x)
+        end
+        @test all(Iterators.product(range(0, 2π; length = 13), (0.3, 2.0))) do (θ, ζ)
+            refused(flux_surface(boundary_label(equ), T(θ), T(ζ), equ))
         end
         @test_throws message from_cartesian(T[0, 0, 100], equ)
     end
@@ -338,7 +375,7 @@ end
     # the label of the trefoil falls again behind a maximum
     for T in (Float32, Float64)
         knot = FieldPeriodEquilibrium(3, 2, T(0.5), T(0.5))
-        for ρ in (2, 3)
+        for ρ in (3, 5)
             far = T[ρ, 0.3, 0]
             @test flux_label(far, knot) < boundary_label(knot)
             @test_throws message from_cartesian(to_cartesian(far, knot), knot)

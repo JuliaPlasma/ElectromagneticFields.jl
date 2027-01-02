@@ -64,7 +64,8 @@ the surfaces between the boundary and the last surface of the field. [`CubicVacu
 [`FieldPeriodEquilibrium`](@ref) and [`SolovevEquilibrium`](@ref) have none beyond the boundary. The
 surfaces of the latter can be open at the axis of symmetry ``x = 0``, as the boundary ``ψ = 0`` of
 [`SolovevEquilibriumFRC`](@ref) is, while the surfaces of that equilibrium with a label below about
-``-2.376 \\cdot 10^{-4}`` are closed. An angle `θ` without a point on an open surface throws an `ArgumentError`.
+``-2.376 \\cdot 10^{-4}`` are closed. An angle `θ` without a point on an open surface throws an
+`ArgumentError`.
 """
 function flux_surface(::Real, ::Real, ::Real, equ::AnalyticEquilibrium)
     _no_flux_function("flux_surface", equ)
@@ -82,9 +83,9 @@ poloidal angle, toroidal angle) is right-handed.
 
 These two angles need a magnetic axis that runs once around the ``z`` axis. For any other axis, such as
 the one of [`CubicVacuumEquilibrium`](@ref) or the knotted ones of [`FieldPeriodEquilibrium`](@ref),
-``ι`` is the linking number of a closed field line with the axis, divided by the number
-of turns that the line makes along the axis. Both curves have the direction of ``\mathbf{B}``. Where the
-first definition applies, this one gives the same number with the same sign.
+``ι`` is the linking number of a closed field line with the axis, divided by the number of turns that the
+line makes along the axis. Both curves have the direction of ``\mathbf{B}``. Where the first definition
+applies, this one gives the same number with the same sign.
 
 Throws an `ArgumentError` for a label without a flux surface and for an equilibrium without this
 function. For [`ShearedTransformEquilibrium`](@ref) it is a ratio of two integrals, and an
