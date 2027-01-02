@@ -576,7 +576,9 @@ checks
   points. A point is refused only after the iteration from each of them, so a refusal takes much longer
   than a solution: 10 ms in place of 0.2 ms for ``N = 1``, ``m_2 = 2``, and 90 ms in place of 1 ms for
   ``N = 10``, ``m_2 = 11``, both with ``\rho_a = 1`` and ``\psi_b = 1/50``. These are medians for points 1 %
-  outside the boundary and on it, on an Apple M4 Max with one thread of Julia 1.13.6.
+  outside the boundary and on it, on an Apple M4 Max with one thread of Julia 1.13.6, in
+  `Float64`. In `BigFloat`, a refusal can take a minute: one point took 30 s for ``N = 1``, ``m_2 = 2``
+  and 65 s for ``N = 3``, ``m_2 = 4``, with the same ``\rho_a`` and ``\psi_b``, on a loaded machine.
 * A trial point must have a determinant with the sign of the one on the axis, in place of a label of at
   most four times that of the boundary. Close to a zero of ``\mathcal{J}``, a point just inside the
   boundary and one just outside it can have the same image, and this condition separates them.
