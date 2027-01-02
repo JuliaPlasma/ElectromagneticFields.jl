@@ -239,7 +239,7 @@ point refused that is 1 % outside the boundary of an example.
 
 **[`from_cartesian`](@ref) can refuse a point inside the boundary.** It searches from the points of a grid,
 and for some parameters no point of the grid leads to the solution. For ``N = 1``, ``m_2 = 4``,
-``\rho_a = 1/2`` and ``\psi_b = 1/2000`` it refuses about 9 % of the points inside the boundary. For the
+``\rho_a = 1/2`` and ``\psi_b = 1/2000`` it refuses about 10 % of the points inside the boundary. For the
 examples of the test suite, it finds every point that the suite maps to space and back.
 
 

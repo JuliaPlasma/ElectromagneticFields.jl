@@ -389,7 +389,7 @@ end
         end
     end
 
-    # No start finds about 3 % of the points of this chart, and the 500 nearest ones miss 7 %.
+    # No start finds about 4 % of the points of this chart, and the 500 nearest ones miss 8 %.
     equ = FieldPeriodEquilibrium(1, 4, 0.49, 0.02)
     refused = count(1:1000) do _
         x = to_cartesian(flux_surface(0.02 * rand(rng), 2π * rand(rng), 2π * rand(rng), equ), equ)

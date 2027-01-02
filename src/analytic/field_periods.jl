@@ -59,10 +59,10 @@ The default ``m_2 = N + 1`` is the family 1 of the paper. ``m_2 = 1`` is the fam
 The constructor throws an `ArgumentError` for any other value, and where the parameters give no
 equilibrium: without a magnetic axis at ``ρ_a``, with an axis that crosses itself because
 ``C_2 (ρ_a) = 0`` and ``m_1 > 1``, or with a region inside the boundary in which the surfaces end or the
-chart is singular. It looks for such a point on a grid of values of ``ρ``. It also throws one where the
-number type does not resolve the surfaces between the axis and the boundary. **It does not test whether
-the plasma intersects itself.** Then two points of the chart belong to one point in space, and
-[`from_cartesian`](@ref) gives one of them.
+chart is singular. It looks for such a point on a grid of values of ``ρ``. It also throws an
+`ArgumentError` where the number type does not resolve the surfaces between the axis and the boundary.
+**It does not test whether the plasma intersects itself.** Where it does, two points of the chart belong
+to one point in space, and [`from_cartesian`](@ref) gives one of them.
 
 The [`orientation`](@ref ElectromagneticFields.orientation) of the chart depends on the parameters. ``ζ``
 has the period ``2π``. The formulas hold beyond the boundary, up to the zeros of ``ρ``, ``D_+`` and

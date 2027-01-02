@@ -25,7 +25,7 @@ using LinearAlgebra
 
 include(joinpath(@__DIR__, "..", "test", "helpers", "field_periods_paper.jl"))
 
-"The mean value over a period of ζ of the writhe and of the twist of ∂x/∂ρ about the axis."
+"The writhe of the axis, and the number of turns of ∂x/∂ρ about it, from `n` points."
 function writhe_and_twist(paper, ρₐ, n)
     ζs = [2π * i / n for i in 1:n]
     x = [paper.x((ρₐ, ζ, 0.0)) for ζ in ζs]
