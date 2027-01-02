@@ -15,8 +15,9 @@
     16 ns. The magnetic field and its derivatives contain no quadrature. For every `α` they take about
     1.5 times as long as with the constant field.
   - A `MappedEquilibrium` that takes its potential from one of these equilibria differentiates the
-    quadrature. For `α ≠ 0`, `B♭` takes about 5 µs instead of 0.2 µs and `DDb♭` about 70 µs instead of
-    2.4 µs, and the compilation of `DDb♭` about 6 s instead of 3 s.
+    quadrature. For `α ≠ 0`, `B♭` takes about 5 µs for a smooth preset and 7 µs for one with an X-point,
+    instead of 0.3 µs. `DDb♭` takes about 70 µs instead of 2.4 µs for a smooth preset, and about 120 µs
+    instead of 4 µs for one with an X-point. Its compilation takes about 6 s instead of 3 s.
   - The toroidal field is `NaN` where `2αψ > B₀²R₀²`. For the presets this happens outside the plasma
     only.
   - A subtype of `AbstractSolovevEquilibrium` inherits this `A₁`, which reads the fields `α` and `c`. A
