@@ -295,6 +295,20 @@ end
     @test all(isfinite, A♭(field, 0, ξ)[2:3])
 end
 
+@testset "$(rpad("Toroidal field derivatives where F = 0", 60))" begin
+    for B₀ in (0.0, -0.0), α in (0.5, -0.5)
+
+        s = copysign(1.0, B₀)
+        @test ElectromagneticFields._toroidal_field(0, 0.0, 1.0, B₀, α) === s * 0.0
+        @test ElectromagneticFields._toroidal_field(1, 0.0, 1.0, B₀, α) ===
+              -s * sign(α) * Inf
+        @test ElectromagneticFields._toroidal_field(1, 0.0, 1.0, B₀, α) ===
+              ElectromagneticFields.ForwardDiff.derivative(
+            ψ -> ElectromagneticFields._toroidal_field(0, ψ, 1.0, B₀, α), 0.0)
+        @test ElectromagneticFields._toroidal_field(2, 0.0, 1.0, B₀, α) === -s * Inf
+    end
+end
+
 # ∫ (F(ψ(x, s)) - B₀) ds from 0 to y in BigFloat, with 20 Gauss nodes on each of 8 intervals. The
 # nodes are the eigenvalues of the Jacobi matrix, so the reference shares no rule with the package.
 const GAUSS = eigen(SymTridiagonal(zeros(20), [k / sqrt(4k^2 - 1) for k in 1:19]))
@@ -352,6 +366,13 @@ end
                 order, x, y, equ.R₀, equ.B₀, α, equ.c[1], equ.c[2], equ.c[3], equ.c[4],
                 equ.c[5], equ.c[6], equ.c[7])) isa T
         end
+    end
+
+    # A narrower ψ promotes with the equilibrium parameters for both α = 0 and α ≠ 0.
+    for α in (0.0, 0.5), order in 0:2
+
+        @test @inferred(ElectromagneticFields._toroidal_field(
+            order, Float32(0.0), 1.0, 0.5, α)) isa Float64
     end
 end
 

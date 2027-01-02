@@ -23,11 +23,15 @@ _order(n) = Int(Symbolics.value(n))
 # The n-th derivative of F with respect to ψ. F is constant for α = 0, and the formula for its
 # derivatives is 0/0 there if B₀ = 0 too.
 function _toroidal_field(n, ψ, R₀, B₀, α)
-    iszero(α) && return iszero(n) ? oftype(float(ψ), B₀) : zero(float(ψ))
+    T = promote_type(
+        float(typeof(ψ)), float(typeof(R₀)), float(typeof(B₀)), float(typeof(α)))
+    iszero(α) && return iszero(n) ? convert(T, B₀) : zero(T)
     a = 2 * α / R₀^2
     u = B₀^2 - a * ψ
-    F = copysign(one(u), B₀) * NaNMath.sqrt(u)
-    for k in 0:(n - 1)
+    s = copysign(one(u), B₀)
+    iszero(n) && return s * NaNMath.sqrt(u)
+    F = -a * s / (2 * NaNMath.sqrt(u))
+    for k in 1:(n - 1)
         F *= -a * (1 - 2k) / (2 * u)
     end
     F
