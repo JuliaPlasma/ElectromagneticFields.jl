@@ -54,6 +54,6 @@ GeometricBase.periodic(::AbstractSolovevEquilibrium) = SVector(false, false, tru
 flux_label(ξ::AbstractVector, equ::AbstractSolovevEquilibrium) = A₃(ξ, equ)
 boundary_label(equ::AbstractSolovevEquilibrium) = zero(equ.R₀)
 
-# J × B = -(1 - α)/R₀⁴ ∇ψ. The toroidal field F(ψ) takes up the term of the Grad-Shafranov equation
-# that depends on x on a flux surface.
+# J × B = -(1 - α)/R₀⁴ ∇ψ. The toroidal field F(ψ) takes up the constant term α of the Grad-Shafranov
+# equation, whose force depends on x on a flux surface and so has no pressure to balance it.
 _pressure_slope(equ::AbstractSolovevEquilibrium) = -(1 - equ.α) / equ.R₀^4
