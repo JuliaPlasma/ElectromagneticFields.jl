@@ -303,6 +303,8 @@ const EQUILIBRIA = [
         [-Inf, -Inf, 0.0], [+Inf, +Inf, 2π], true),
     ("Dipole", DipoleField(), ξ,
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
+    ("FieldPeriod", FieldPeriodEquilibrium(), [1.01, 0.7, 0.01],
+        [-Inf, 0.0, -Inf], [+Inf, 2π, +Inf], true),
     ("PenningTrapUniform", PenningTrapUniformEquilibrium(), ξ,
         [-Inf, -Inf, -Inf], [+Inf, +Inf, +Inf], true),
     ("PenningTrapBottle", PenningTrapBottleEquilibrium(), ξ,
@@ -639,15 +641,17 @@ end
         "SolovevITERwXpoint", "SolovevNSTX", "SolovevNSTXwXpoint", "SolovevNSTXwDoubleXpoint"]
     toroidal = ["AxisymmetricTokamakToroidal", "AxisymmetricTokamakToroidalRegularization"]
     fieldline = ["CubicVacuum"]
+    fieldline_second = ["FieldPeriod"]
 
-    # the four families account for every equilibrium the table above builds, so a new one cannot
+    # the five families account for every equilibrium the table above builds, so a new one cannot
     # be added without landing in a family here or failing this line
-    @test sort(vcat(cartesian, cylindrical, toroidal, fieldline)) ==
+    @test sort(vcat(cartesian, cylindrical, toroidal, fieldline, fieldline_second)) ==
           sort([e[1] for e in EQUILIBRIA])
 
     for (names, expected) in ((cartesian, SVector(false, false, false)),
         (cylindrical, SVector(false, false, true)),
         (fieldline, SVector(false, false, true)),
+        (fieldline_second, SVector(false, true, false)),
         (toroidal, SVector(false, true, true)))
         for name in names
             @test periodic(FIELDS[name]) == expected

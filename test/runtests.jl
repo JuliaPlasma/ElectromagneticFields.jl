@@ -12,6 +12,7 @@ if "core" in GROUPS
     @safetestset "Exact 3D equilibria" include("analytic/exact_3d.jl")
     @safetestset "Mapped charts" include("analytic/mapped_field.jl")
     @safetestset "Vacuum field from a cubic" include("analytic/cubic_vacuum.jl")
+    @safetestset "Equilibria with N field periods" include("analytic/field_periods.jl")
 end
 if "slow" in GROUPS
     @safetestset "Analytic equilibria" include("analytic/equilibria.jl")

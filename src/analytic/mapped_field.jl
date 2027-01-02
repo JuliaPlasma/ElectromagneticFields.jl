@@ -257,30 +257,46 @@ end
 # Newton's method starts. A solution outside the boundary is refused, because the equations can have
 # several solutions there.
 
-function _inverse_map(equ, x::SVector{3, T}) where {T}
-    all(isfinite, x) || throw(ArgumentError("the point $x is not finite"))
-
-    # the label in the scale that is 0 on the axis and 1 on the boundary
-    ψ₀ = T(flux_label(magnetic_axis(zero(T), equ), equ))
-    ψ₁ = T(boundary_label(equ))
-    label(ξ) = (T(flux_label(ξ, equ)) - ψ₀) / (ψ₁ - ψ₀)
-
+# The points from which Newton's method starts, in the order of the attempts, and the size of the
+# numbers in the map, which sets its rounding error.
+function _starts(equ::MappedEquilibrium, x::SVector{3, T}) where {T}
     nθ, nζ = 8, 64
+    ψ₁ = T(boundary_label(equ))
     angle(i, n) = 2 * T(π) * i / n
     axis = (SVector{3, T}(magnetic_axis(angle(j, nζ), equ)) for j in 1:nζ)
     boundary = (SVector{3, T}(flux_surface(ψ₁, angle(i, nθ), angle(j, nζ), equ))
     for i in 1:nθ, j in 1:nζ)
     distance(ξ) = norm(_map(equ, ξ) - x)
-    # the size of the numbers in the map, which sets its rounding error
-    scale = norm(x) + maximum(ξ -> norm(_map(equ, ξ)), boundary)
+    starts = (argmin(distance, axis), argmin(distance, boundary))
+    starts, maximum(ξ -> norm(_map(equ, ξ)), boundary)
+end
+
+# Whether the iteration may go to `ξ`. The formulas of the map must hold there. `label` is the flux label
+# in the scale that is 0 on the axis and 1 on the boundary, here and below.
+_allowed(::MappedEquilibrium, ξ, label) = label(ξ) ≤ 4
+
+# Whether the solution `ξ` is a point on or inside the boundary. A point of the boundary itself can come
+# back with a label above 1 by rounding. `size` is the size of the numbers in the map.
+function _inside(::MappedEquilibrium, ξ::SVector{3, T}, label, size) where {T}
+    label(ξ) ≤ 1 + 1024 * eps(T)
+end
+
+function _inverse_map(equ, x::SVector{3, T}) where {T}
+    all(isfinite, x) || throw(ArgumentError("the point $x is not finite"))
+
+    ψ₀ = T(flux_label(magnetic_axis(zero(T), equ), equ))
+    ψ₁ = T(boundary_label(equ))
+    label(ξ) = (T(flux_label(ξ, equ)) - ψ₀) / (ψ₁ - ψ₀)
+
+    starts, size = _starts(equ, x)
+    scale = norm(x) + size
     outside() = ArgumentError("the point $x is not inside the boundary of $(typeof(equ))")
     # the norm of a finite point can overflow, and then no residual says that a solution is right
     isfinite(scale) || throw(outside())
 
-    for start in (argmin(distance, axis), argmin(distance, boundary))
+    for start in starts
         ξ, residual = _newton(equ, x, start, label, 8 * eps(T) * scale)
-        # a point of the boundary itself can come back with a label above 1 by rounding
-        if residual ≤ 64 * eps(T) * scale && label(ξ) ≤ 1 + 1024 * eps(T)
+        if residual ≤ 64 * eps(T) * scale && _inside(equ, ξ, label, size)
             per = GeometricBase.periodic(equ)
             return SVector{3, T}(ntuple(
                 i -> per[i] ? _periodic_coordinate(ξ[i]) : ξ[i], Val(3)))
@@ -298,9 +314,8 @@ function _inverse_map(equ, x::SVector{3, <:ForwardDiff.Dual})
 end
 
 # Newton's method for `_map(equ, ξ) = x`, with a step that is halved until the residual falls. The
-# trial points stay where the label is at most 4, so the formulas of the map hold for them. The
-# residual falls by about `fraction * residual`, which is a rounding error for a fraction below
-# `eps(T)`, so the halving ends there.
+# trial points stay where `_allowed` holds. The residual falls by about `fraction * residual`, which is a
+# rounding error for a fraction below `eps(T)`, so the halving ends there.
 function _newton(equ, x::SVector{3, T}, ξ, label, tolerance) where {T}
     residual = norm(_map(equ, ξ) - x)
     for _ in 1:100
@@ -310,7 +325,7 @@ function _newton(equ, x::SVector{3, T}, ξ, label, tolerance) where {T}
         fraction = one(T)
         while residual == previous && fraction ≥ eps(T)
             trial = ξ - fraction * step
-            if label(trial) ≤ 4
+            if _allowed(equ, trial, label)
                 d = norm(_map(equ, trial) - x)
                 d < residual && ((ξ, residual) = (trial, d))
             end
