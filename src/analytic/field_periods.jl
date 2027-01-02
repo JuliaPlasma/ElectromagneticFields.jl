@@ -59,8 +59,9 @@ The default ``m_2 = N + 1`` is the family 1 of the paper. ``m_2 = 1`` is the fam
 The constructor throws an `ArgumentError` for any other value, and where the parameters give no
 equilibrium: without a magnetic axis at ``ρ_a``, with an axis that crosses itself because
 ``C_2 (ρ_a) = 0`` and ``m_1 > 1``, or with a region inside the boundary in which the surfaces end or the
-chart is singular. It looks for such a point on a grid of values of ``ρ``. **It does not test whether the
-plasma intersects itself.** Then two points of the chart belong to one point in space, and
+chart is singular. It looks for such a point on a grid of values of ``ρ``. It also throws one where the
+number type does not resolve the surfaces between the axis and the boundary. **It does not test whether
+the plasma intersects itself.** Then two points of the chart belong to one point in space, and
 [`from_cartesian`](@ref) gives one of them.
 
 The [`orientation`](@ref ElectromagneticFields.orientation) of the chart depends on the parameters. ``ζ``
@@ -107,14 +108,14 @@ struct FieldPeriodEquilibrium{T <: Real} <: MappedEquilibrium
             y -> ForwardDiff.derivative(ρ -> _field_period_height(ρ, modes), y), ρₐ)
         curvature > 0 || throw(ArgumentError("there is no magnetic axis at ρₐ = $ρₐ"))
 
-        # 1/64 of the distance to the boundary where H is a parabola. A label below the rounding error of
-        # H would give a step that does not change ρ.
+        # 1/64 of the distance to the boundary where H is a parabola, with the rounding error of H in place
+        # of a smaller label
         Hₐ = _field_period_height(ρₐ, modes)
-        step = sqrt(4 * max(ψ_b, eps(Hₐ)) / curvature) / 64
-        ρ₋ = _field_period_extent(modes, ρₐ, ψ_b, -step)
-        ρ₊ = _field_period_extent(modes, ρₐ, ψ_b, step)
-        _field_period_regular(modes, Hₐ, ρₐ, ψ_b, ρ₋, ρ₊) || throw(ArgumentError(
-            "the chart is singular inside the surface with the label ψ_b = $ψ_b"))
+        step = sqrt(max(ψ_b, eps(Hₐ)) / curvature) / 32
+        ρ₋ = _field_period_extent(modes, ρₐ, ψ_b, step, -1)
+        ρ₊ = _field_period_extent(modes, ρₐ, ψ_b, step, 1)
+        _field_period_regular(modes, Hₐ, ρₐ, ψ_b, ρ₋, ρ₊) ||
+            throw(_singular_chart(ψ_b))
 
         c₀, _ = _field_period_determinant(ρₐ, modes)
         new{T}("FieldPeriodEquilibrium", N, m₂, ρₐ, ψ_b, s, modes.k₂, modes.k₅, Hₐ, ρ₋, ρ₊,
@@ -168,29 +169,42 @@ function _field_period_determinant(ρ, modes)
     r * G^2 - modes.m₂^2 * C₂^2 / (r * ρ^2), r * modes.m₂^2 * C₄^2
 end
 
-# The point of the boundary with η = 0 on the side of the axis that the sign of `step` gives. Up to
-# there the label must rise and D₊ and D₋ must keep their signs.
-function _field_period_extent(modes, ρₐ, ψ_b, step)
+# The point of the boundary with η = 0 on one side of the axis, `side` = ±1. Up to there the label must
+# rise and D₊ and D₋ must keep their signs.
+function _field_period_extent(modes, ρₐ, ψ_b, step, side)
     Hₐ = _field_period_height(ρₐ, modes)
     (; D₊, D₋) = _field_period_amplitudes(ρₐ, modes)
     label(ρ) = (_field_period_height(ρ, modes) - Hₐ) / 2
     function rising(ρ)
         d = _field_period_amplitudes(ρ, modes)
         sign(d.D₊) == sign(D₊) && sign(d.D₋) == sign(D₋) &&
-            step * ForwardDiff.derivative(label, ρ) > 0
+            side * ForwardDiff.derivative(label, ρ) > 0
     end
     inside(ρ) = rising(ρ) && label(ρ) < ψ_b
 
-    # H(ρ, 0) tends to 0 or to infinity at both ends of ρ > 0, so it does not rise for ever below ψ_b
-    next(ρ) = ρ + clamp(step, -ρ / 16, ρ / 16)
+    # A step grows with the distance from the axis, so the search ends also where the boundary is many
+    # steps away, and it changes ρ by at least one number of the type.
+    function next(ρ)
+        moved = ρ + side * min(max(step, abs(ρ - ρₐ) / 256), ρ / 16)
+        moved != ρ ? moved : side > 0 ? nextfloat(ρ) : prevfloat(ρ)
+    end
     ρ = ρₐ
     while inside(next(ρ))
         ρ = next(ρ)
+        # A regular chart ends before ρ is this far from the axis, see the documentation.
+        abs(exponent(ρ) - exponent(ρₐ)) ≤ 64 || throw(_singular_chart(ψ_b))
     end
     ρ, outside = _bisect(inside, ρ, next(ρ))
-    rising(outside) ||
+    ρ != ρₐ && rising(outside) && return ρ
+    # a label up to the rounding error of H says nothing about the end of the surfaces
+    label(ρ) > 4 * eps(Hₐ) &&
         throw(ArgumentError("the surfaces end before the label ψ_b = $ψ_b"))
-    ρ
+    throw(ArgumentError("the precision of $(typeof(ρₐ)) does not resolve the surfaces between the " *
+                        "axis ρₐ = $ρₐ and the label ψ_b = $ψ_b"))
+end
+
+function _singular_chart(ψ_b)
+    ArgumentError("the chart is singular inside the surface with the label ψ_b = $ψ_b")
 end
 
 # Neighbouring numbers `a` and `b` with a condition that holds at `a` and not at `b`, from two numbers
@@ -274,9 +288,9 @@ boundary_label(equ::FieldPeriodEquilibrium) = equ.ψ_b
 _pressure_slope(::FieldPeriodEquilibrium) = -2
 
 # The map can take a point just inside the boundary and one just outside it to the same point in space,
-# and two parts of the torus can come close to each other. So Newton's method starts from several points
-# of a grid inside the boundary, the nearest one first. The grid has 16 points per period of the fastest
-# function of ζ.
+# and two parts of the torus can come close to each other. So Newton's method starts from every point of a
+# grid inside the boundary, the nearest one first, until one gives a solution. The grid has 16 points per
+# period of the fastest function of ζ.
 function _starts(equ::FieldPeriodEquilibrium, x::SVector{3, T}) where {T}
     (; N, m₂, ψ_b) = equ
     nζ = 16 * max(abs(m₂ - N), abs(m₂), m₂ + N)
@@ -284,8 +298,7 @@ function _starts(equ::FieldPeriodEquilibrium, x::SVector{3, T}) where {T}
                for i in 1:4, j in 1:8]
     grid = [SVector{3, T}(ρ, 2 * T(π) * k / nζ, η) for (ρ, _, η) in section, k in 1:nζ]
     distances = [norm(_map(equ, ξ) - x) for ξ in grid]
-    nearest = partialsortperm(vec(distances), 1:48)
-    (grid[i] for i in nearest), maximum(ξ -> norm(_map(equ, ξ)), grid)
+    (grid[i] for i in sortperm(vec(distances))), maximum(ξ -> norm(_map(equ, ξ)), grid)
 end
 
 # The solution just outside the boundary is behind a zero of the determinant.

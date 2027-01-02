@@ -171,7 +171,12 @@ must hold:
 
 The last condition limits ``\psi_b``. The limit has no closed form. The constructor evaluates the
 functions on a grid of values of ``\rho``, so a zero between two points of the grid that it leaves again
-before the next point can escape it.
+before the next point can escape it. [The Search for the Boundary](@ref) describes the grid.
+
+The constructor also throws an `ArgumentError` that names the precision, where the number type does not
+resolve the surfaces between the axis and the boundary. This happens for a very small ``\psi_b``, and next
+to a zero of ``D_-``, where a number can have no neighbour inside the boundary. A wider number type or a
+larger ``\psi_b`` can help.
 
 **The constructor does not test whether the plasma intersects itself.** This is a global property of the
 torus without a closed form. Where two parts of the torus overlap, two points of the chart belong to one
@@ -231,6 +236,11 @@ coordinates that come back are then outside the region by no more than the bound
 error of the inverse map, 1000 `eps` times
 ``1 + \lVert DF^{-1} \rVert \, (1 + \lVert \mathbf{x} \rVert)``. In `Float64`, the test suite finds every
 point refused that is 1 % outside the boundary of an example.
+
+**[`from_cartesian`](@ref) can refuse a point inside the boundary.** It searches from the points of a grid,
+and for some parameters no point of the grid leads to the solution. For ``N = 1``, ``m_2 = 4``,
+``\rho_a = 1/2`` and ``\psi_b = 1/2000`` it refuses about 9 % of the points inside the boundary. For the
+examples of the test suite, it finds every point that the suite maps to space and back.
 
 
 ## The Rotational Transform and its Sign
@@ -502,6 +512,35 @@ the two parts of the family have different orientations.
 table. ``m_2 D_+`` is positive, and ``(m_1 + m_2) X^2 + (m_3 + m_2) Y^2 = (2 - 3 N) X^2 + (2 - N) Y^2`` is
 negative, so the chart is left-handed.
 
+### The Search for the Boundary
+
+The constructor looks for the two points of the boundary with ``\eta = 0``. On each side of the axis it
+goes outwards in steps, as long as the label rises, is below ``\psi_b``, and ``D_+`` and ``D_-`` keep their
+signs. A bisection then finds the end to neighbouring numbers. The first step is 1/64 of the distance
+``2 \sqrt{\psi_b / H''}`` to the boundary where ``H (\rho, 0)`` is a parabola, with the second derivative
+on the axis and the rounding error of ``H`` in place of a smaller ``\psi_b``. A step is at least 1/256 of
+the distance from the axis and at most ``\rho / 16``, and it changes ``\rho`` by at least one number of the
+type. Then the determinant is tested at 129 values of ``\rho`` between the two points.
+
+The search ends, because a boundary far from the axis belongs to no regular chart. Write
+```math
+f (\rho) = \frac{c_0}{q} = (X + Y)^2 - \frac{m_2^2 C_2^2}{(q \rho)^2} , \qquad q \rho = \frac{D_-}{D_+} .
+```
+``q`` keeps its sign between the axis and the boundary, so ``f`` must do so too, and
+``f - \big( 2 \psi_b + H (\rho_a, 0) - H (\rho, 0) \big)`` must have the same sign.
+
+* *For ``f (\rho_a) > 0``*, the second condition on the axis is ``2 \psi_b < f (\rho_a)``. With
+  ``f \le (X + Y)^2 \le H`` it follows that ``H (\rho, 0) < 2 H (\rho_a, 0)`` inside the boundary.
+* *For ``f (\rho_a) < 0``*, ``f`` must stay negative. But for ``\rho \to 0``, and for
+  ``\rho \to \infty`` with ``m_2 > N``, one of the powers in ``X + Y`` tends to infinity,
+  ``|D_- / D_+|`` tends to 1 and ``C_2`` tends to 0. So ``f`` becomes positive.
+* For ``\rho \to \infty`` with ``m_2 < N``, ``H (\rho, 0)`` tends to 0, so the label falls. The exceptions
+  are the mode numbers ``N = 2`` with ``m_2 = \pm 1``, where ``C_2`` tends to infinity. There the side
+  ``\rho < \rho_a`` alone limits ``\psi_b``.
+
+The constructor refuses a boundary where ``\rho`` and ``\rho_a`` differ by a factor of more than about
+``2^{64}``. That this factor is large enough is assumed and not proved.
+
 ### Vector Potential
 
 The paper gives no vector potential in this form. In the chart,
@@ -531,9 +570,13 @@ checks
 
 [Charts Given by Their Map](@ref) describes the method. Three things differ for this equilibrium:
 
-* Newton's method starts from up to 48 points of a grid inside the boundary, the nearest one first. Two
-  parts of a knotted or strongly shaped torus come close to each other, and the nearest point can be in the
-  wrong one.
+* Newton's method starts from the points of a grid inside the boundary, the nearest one first, until one
+  gives a solution inside the boundary. Two parts of a knotted or strongly shaped torus come close to each
+  other, and the nearest point can be in the wrong one. The grid has ``512 \max (|m_1|, |m_2|, m_3)``
+  points. A point is refused only after the iteration from each of them, so a refusal takes much longer
+  than a solution: 10 ms in place of 0.2 ms for ``N = 1``, ``m_2 = 2``, and 90 ms in place of 1 ms for
+  ``N = 10``, ``m_2 = 11``, both with ``\rho_a = 1`` and ``\psi_b = 1/50``. These are medians for points 1 %
+  outside the boundary and on it, on an Apple M4 Max with one thread of Julia 1.13.6.
 * A trial point must have a determinant with the sign of the one on the axis, in place of a label of at
   most four times that of the boundary. Close to a zero of ``\mathcal{J}``, a point just inside the
   boundary and one just outside it can have the same image, and this condition separates them.
@@ -556,6 +599,7 @@ checks
 | field, map and determinant in the code | compared with the formulas of the paper in the test suite, in three precisions | |
 | inverse map | measured: the test suite maps points inside the boundary to space and back | |
 | the boundary is regular for each ``\psi_b`` that the constructor accepts | assumed between the points of its grid; measured for the examples in the test suite | |
+| no regular chart has a boundary with ``\rho`` beyond ``2^{\pm 64} \rho_a`` | assumed; the limits of ``f`` above are proved, the factor is not | |
 
 The theory note is the LaTeX note with the derivations for the equilibrium codes that use these
 fields as reference solutions. It is not public.

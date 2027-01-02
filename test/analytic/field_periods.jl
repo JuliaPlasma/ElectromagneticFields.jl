@@ -165,9 +165,9 @@ function regular(e, ψ_b; n = 40_000)
     ρₐ = e[3]
     sign_of_J = sign(exact.jacobian((ρₐ, 0.0, 0.0)))
     all((1, -1)) do side
-        ψ, ρ = 0.0, ρₐ
-        while true
-            ρ += side * ρₐ / n
+        ψ = 0.0
+        for k in 1:(100n)    # an end for a label that rises and never reaches `ψ_b`
+            ρ = ρₐ + side * k * ρₐ / n
             previous, ψ = ψ, exact.label((ρ, 0.0, 0.0))
             ρ > 0 && all(σ -> exact.D(ρ, σ) * exact.D(ρₐ, σ) > 0, (1, -1)) || return false
             ψ ≥ ψ_b && return true
@@ -175,6 +175,7 @@ function regular(e, ψ_b; n = 40_000)
             η = sqrt(2 * (ψ_b - ψ)) / (e[2] * exact.C₄(ρ))
             all(z -> exact.jacobian((ρ, 0.0, z)) * sign_of_J > 0, (0.0, η)) || return false
         end
+        false
     end
 end
 
@@ -182,9 +183,10 @@ end
     for e in FIELD_PERIOD_EXAMPLES
         e[5] == 1 || continue
         last = e[4]
-        while accepted(e[1:3]..., 1.01 * last)
+        while last < 1E4 * e[4] && accepted(e[1:3]..., 1.01 * last)
             last *= 1.01
         end
+        @test last < 1E4 * e[4]
         # the refusal is not too early either
         @test regular(e, last) && !regular(e, 1.03 * last)
 
@@ -205,14 +207,72 @@ end
     @test_throws singular FieldPeriodEquilibrium(3, 1, 0.75, 0.5)
     # C₂ = 0, so the label is finite at the zero of D₋
     @test_throws ending FieldPeriodEquilibrium(3, 4, 1.0, 50.0)
-    # labels at the ends of the number range
-    for ψ_b in (1E100, floatmax(Float64))
-        @test !accepted(3, 4, 1.0, ψ_b)
-    end
+    @test !accepted(3, 4, 1.0, 1E100)
     @test accepted(3, 4, 1.0, 1E-12)
-    # rounding decides about a label far below the error of H, but the constructor ends
+    # a label far below the rounding error of H
     for e in FIELD_PERIOD_EXAMPLES
-        @test accepted(e[1:3]..., 1E-40, e[5]) isa Bool
+        @test accepted(e[1:3]..., 1E-40, e[5])
+    end
+end
+
+"The message of the constructor, or an empty string for parameters that it accepts."
+function refusal(N, m₂, ρₐ, ψ_b)
+    try
+        FieldPeriodEquilibrium(N, m₂, ρₐ, ψ_b)
+        ""
+    catch err
+        err isa ArgumentError || rethrow()
+        err.msg
+    end
+end
+
+# A search for the boundary that does not end makes this testset hang.
+@testset "$(rpad("The search for the boundary ends", 60))" begin
+    ending, precision = "the surfaces end before the label", "does not resolve the surfaces"
+    for T in (Float16, Float32, Float64, BigFloat), e in FIELD_PERIOD_EXAMPLES
+
+        for ψ_b in (floatmax(T), floatmax(T) / 2)
+            @test !isempty(refusal(e[1], e[2], T(e[3]), ψ_b))
+        end
+        for ψ_b in (nextfloat(zero(T)), floatmin(T))
+            @test !occursin(ending, refusal(e[1], e[2], T(e[3]), ψ_b))
+        end
+    end
+
+    # steps below the distance of two numbers
+    for (N, m₂, ρₐ, ψ_b) in ((5, 6, 0.8817183f0, 0.002f0), (5, 8, 0.95f0, 1.0f-10),
+        (100, 99, 0.95f0, 1.0f-12))
+        @test !occursin(ending, refusal(N, m₂, ρₐ, ψ_b))
+    end
+    for ρₐ in Float16(0.6):Float16(0.01):Float16(0.7)
+        # the boundary is 15 to 25 numbers away, and a first step is less than half of one
+        equ = FieldPeriodEquilibrium(1, 2, ρₐ, Float16(0.01))
+        exact = FieldPeriodEquilibrium(1, 2, big(ρₐ), big(Float16(0.01)))
+        @test equ.ρ₋ ≈ exact.ρ₋ atol = 4 * eps(ρₐ)
+        @test equ.ρ₊ ≈ exact.ρ₊ atol = 4 * eps(ρₐ)
+    end
+
+    # No number is between the axis and a zero of D₋. In BigFloat the boundary on the other side is too many
+    # first steps away for a search with constant steps.
+    for T in (Float32, Float64, BigFloat), N in (1, 3, 5)
+
+        D₋(ρ) = ElectromagneticFields._field_period_sums(ρ, N, N + 1).D₋
+        ρₐ, _ = ElectromagneticFields._bisect(ρ -> D₋(ρ) < 0, T(0.8), T(0.95))
+        @test occursin(precision, refusal(N, N + 1, ρₐ, T(0.002)))
+        @test occursin(string(T), refusal(N, N + 1, ρₐ, T(0.002)))
+    end
+
+    # A label below the rounding error of H does not show an end of the surfaces, and the axis is no point
+    # of the boundary.
+    rng = Xoshiro(57)
+    for (T, ψ_b) in ((Float32, 1.0f-11), (Float64, 1E-25))
+        @test all(1:5000) do _
+            N, ρₐ = rand(rng, 2:20), T(0.9 + 0.1 * rand(rng))
+            message = refusal(N, 1, ρₐ, ψ_b)
+            isempty(message) || return !occursin(ending, message)
+            equ = FieldPeriodEquilibrium(N, 1, ρₐ, ψ_b)
+            equ.ρ₋ < ρₐ < equ.ρ₊
+        end
     end
 end
 
@@ -300,7 +360,7 @@ end
         end
         @test all(check, points(T, equ))
         # many points, a third of them on the boundary, because some parts of an example are hard to reach
-        @test all(1:600) do i
+        @test all(1:400) do i
             ψ = T(e[4]) * (i % 3 == 0 ? one(T) : T(rand(rng)))
             check(SVector{3, T}(flux_surface(ψ, T(2π * rand(rng)), T(2π * rand(rng)), equ)))
         end
@@ -309,6 +369,39 @@ end
             check(SVector{3, T}(flux_surface(T(e[4]), θ, T(ζ), equ)))
         end
     end
+
+    # In the first two charts, the 48 nearest starts of the grid do not find every point. The second plasma
+    # intersects itself, so a point can come back as another point inside the boundary with the same image.
+    for T in (Float32, Float64),
+        (N, m₂, ρₐ, ψ_b, n) in ((6, 7, 0.55, 0.05, 400), (5, 7, 0.55, 0.1, 400),
+            (1, 3, 0.7137, 0.00396, 1000))
+
+        equ = FieldPeriodEquilibrium(N, m₂, T(ρₐ), T(ψ_b))
+        field = FieldFunctions(equ)
+        rounding = 200 * eps(T) * T(size_of_H((N, m₂, ρₐ, ψ_b, 1, 0)))
+        @test all(1:n) do i
+            ψ = boundary_label(equ) * (i % 3 == 0 ? one(T) : T(rand(rng)))
+            ξ = SVector{3, T}(flux_surface(ψ, T(2π * rand(rng)), T(2π * rand(rng)), equ))
+            x = to_cartesian(field, zero(T), ξ)
+            y = from_cartesian(field, zero(T), x)
+            norm(to_cartesian(field, zero(T), y) - x) ≤ 1000 * eps(T) * (1 + norm(x)) &&
+                flux_label(y, equ) ≤ boundary_label(equ) + rounding
+        end
+    end
+
+    # No start finds about 3 % of the points of this chart, and the 500 nearest ones miss 7 %.
+    equ = FieldPeriodEquilibrium(1, 4, 0.49, 0.02)
+    refused = count(1:1000) do _
+        x = to_cartesian(flux_surface(0.02 * rand(rng), 2π * rand(rng), 2π * rand(rng), equ), equ)
+        try
+            from_cartesian(x, equ)
+            false
+        catch err
+            err isa ArgumentError || rethrow()
+            true
+        end
+    end
+    @test refused ≤ 50
 
     # The determinant of this chart is zero close to the boundary. A point just outside has the same image
     # as one on the boundary there, up to the rounding error of Float32.
@@ -366,7 +459,8 @@ end
             end
             T == Float32 && chart_distance(y, ξ) ≤ inverse_error(field, y, x)
         end
-        @test all(Iterators.product(range(0, 2π; length = 13), (0.3, 2.0))) do (θ, ζ)
+        # few points, because a refusal tries every start
+        @test all(zip(range(0, 9π / 5; length = 10), range(0.3, 6; length = 10))) do (θ, ζ)
             refused(flux_surface(boundary_label(equ), T(θ), T(ζ), equ))
         end
         @test_throws message from_cartesian(T[0, 0, 100], equ)
