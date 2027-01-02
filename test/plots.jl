@@ -237,7 +237,8 @@ end
     end
 
     # the exact three-dimensional fields have this picture as their default one
-    for equ in (equ, ShearedTransformEquilibrium(), CubicVacuumEquilibrium())
+    for equ in (equ, ShearedTransformEquilibrium(), CubicVacuumEquilibrium(),
+        FieldPeriodEquilibrium())
         fig = plot_equilibrium(equ; opts..., colorbar = false)
         @test figuresize(fig) == (800, 600)
         @test length(surfaces(axis3(fig))) == 3

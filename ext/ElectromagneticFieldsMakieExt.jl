@@ -508,7 +508,7 @@ end
 # The exact three-dimensional equilibria and the exact vacuum field
 
 const Exact3D = Union{ConstantTransformEquilibrium, ShearedTransformEquilibrium,
-    CubicVacuumEquilibrium}
+    CubicVacuumEquilibrium, FieldPeriodEquilibrium}
 
 figuresize(::Exact3D) = FLUX_SURFACE_SIZE
 
