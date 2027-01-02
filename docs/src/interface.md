@@ -184,8 +184,8 @@ pressure(FieldFunctions(equ), t, x)
 | `ConstantTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `ShearedTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `CubicVacuumEquilibrium` | ✓ | ✓, it is 0 | ✓ | ✓ |
-| `SolovevEquilibrium` | ✓ | for ``\alpha = 0`` | ✓ | |
-| `SolovevXpointEquilibrium` | ✓ | for ``\alpha = 0`` | | |
+| `SolovevEquilibrium` | ✓ | ✓ | ✓ | |
+| `SolovevXpointEquilibrium` | ✓ | ✓ | | |
 
 Every other combination throws an `ArgumentError`, and so does a field with a perturbation, which
 need not have the flux surfaces of its equilibrium.

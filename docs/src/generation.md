@@ -126,6 +126,18 @@ The only reason to do so is to read the generated code against a paper. The resu
 considerably slower.
 
 
+## Functions That Stay Calls
+
+The trace normally looks into every function that the vector potential calls. It cannot look into one
+that branches on the value of a parameter, because the parameters are symbols, and it should not look
+into a quadrature, whose derivatives are known without one. The toroidal field of the
+[Solov'ev Equilibrium](@ref) is such a case: ``F (\psi)`` has a branch for ``\alpha = 0``, and ``A_1``
+contains an integral. Both stay calls of a function of this package in the generated code. Each has its
+own rules for the derivatives, registered with `Symbolics.@register_derivative`, and the order of the
+derivative is an argument of the call. The calls are type-stable and allocation-free like the rest of the
+code, and the code still takes every parameter as an argument.
+
+
 ## Reading the Generated Code
 
 To see what was generated for one quantity, take the symbolic expressions and ask `build_function`
@@ -307,7 +319,8 @@ left open, because the generator calls them with a vector of symbolic variables.
 **Every function used must be differentiable by Symbolics.** The elementary functions are, as are
 `NaNMath.log` and the two-argument `atan`, both of which this package relies on. A branch on the
 value of a coordinate is not: `if x[1] > 0` cannot be traced, and the expression has to be written
-without it.
+without it, or in a function with its own derivative rules, as [Functions That Stay Calls](@ref)
+describes.
 
 **A new chart needs its geometry to be consistent.** Defining `x¹` … `ξ³`, the metric, `J`,
 `orientation` and `periodic` is not enough on its own; all but `periodic` have to fit
@@ -382,7 +395,7 @@ are allocation-free. The differences are these:
 | derivatives | symbolic, once, before the code is compiled | nested dual numbers of [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl), at every evaluation |
 | cost of a new type | a trace and the compilation of the generated code | the compilation of the methods for dual numbers |
 | cost of an evaluation | subexpressions are shared within a quantity | the map and its derivatives are computed again for each quantity and each order |
-| coordinates in the methods | symbolic variables, so no branch on a value | numbers, so a branch is allowed |
+| coordinates in the methods | symbolic variables, so a branch on a value only in [Functions That Stay Calls](@ref) | numbers, so a branch is allowed |
 | basis vector of the perpendicular frame | chosen once per type, in the trace | chosen at each point: ``\partial_1``, or ``\partial_2`` where the computed ``\partial_1 \times b`` is exactly zero. Where ``b`` is parallel to ``\partial_1`` only up to rounding, the frame has an arbitrary direction about ``b`` |
 | perturbation | added before the code is generated | throws an `ArgumentError` |
 | keywords `cse`, `cache`, `cache_module` | as described above | without effect, because there is no generated code |

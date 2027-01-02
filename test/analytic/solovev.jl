@@ -3,6 +3,8 @@ using LinearAlgebra
 using StaticArrays
 using Test
 
+include("../helpers/allocations.jl")
+
 @testset "$(rpad("Flux label of the Solov'ev equilibria", 60))" begin
     ξ = [1.1, 0.1, 0.3]
     for equ in (SolovevEquilibriumITER(), SolovevEquilibriumNSTX(), SolovevEquilibriumFRC(),
@@ -194,27 +196,217 @@ end
         0.999 * limit, θ(7.128), 0.0, frc)
 end
 
-@testset "$(rpad("Pressure of the Solov'ev equilibria", 60))" begin
-    ξ = SVector(1.1, 0.1, 0.3)
+const SOLOVEV_PRESETS = (
+    SolovevEquilibriumITER(), SolovevEquilibriumNSTX(), SolovevEquilibriumFRC(),
+    SolovevXpointEquilibriumITER(), SolovevXpointEquilibriumNSTX(),
+    SolovevDoubleXpointEquilibriumNSTX())
 
-    for equ in (SolovevEquilibriumITER(), SolovevEquilibriumNSTX(),
-        SolovevXpointEquilibriumITER())
-        @test_throws r"^ArgumentError: pressure is not defined for .* α = " pressure(ξ, equ)
+"`n` points on the boundary model of `equ`, shrunk towards (1, 0) by the factor `s`."
+function model_points(equ, s, n)
+    (; ϵ, κ, δ) = equ
+    map(0:(n - 1)) do i
+        τ = 2 * oftype(ϵ, π) * i / n
+        [1 + s * ϵ * cos(τ + asin(δ) * sin(τ)), s * κ * ϵ * sin(τ), oftype(ϵ, 3) / 10]
     end
+end
 
-    for equ in (SolovevEquilibrium(6.2, 5.3, 0.32, 1.7, 0.33, 0.0),
-        SolovevDoubleXpointEquilibriumNSTX())
+"The covariant toroidal field ±√(B₀² - 2αψ/R₀²), with the sign of B₀."
+toroidal(ψ, equ) = copysign(sqrt(equ.B₀^2 - 2 * equ.α * ψ / equ.R₀^2), equ.B₀)
+
+"""
+The covariant force J × B minus ∇p, relative to the size of the terms in it.
+
+The factor det(DF) in the current is the one that the covariant components of the cross product
+need, so the force follows without the metric. ψ is the third component of the potential.
+"""
+function force_residual(field, equ, ξ)
+    D, b = DB♭(field, 0, ξ), B♯(field, 0, ξ)
+    current = SVector(D[3, 2] - D[2, 3], D[1, 3] - D[3, 1], D[2, 1] - D[1, 2])
+    ∇p = -(1 - equ.α) / equ.R₀^4 * DA♭(field, 0, ξ)[3, :]
+    norm(cross(current, b) - ∇p) / (norm(current) * norm(b) + norm(∇p))
+end
+
+@testset "$(rpad("Force balance of the Solov'ev equilibria", 60))" begin
+    # a negative B₀, and no toroidal field on the boundary beside one inside the plasma
+    others = (SolovevEquilibrium(0.85, -0.3, 0.78, 2.0, 0.35, 0.5),
+        SolovevEquilibrium(1.3, 0.0, 0.32, 1.7, 0.33, 0.5))
+
+    for equ in (SOLOVEV_PRESETS..., others...)
         field = FieldFunctions(equ)
-        D = DB♭(field, 0.0, ξ)
-        # det(DF) J with upper indices. The factor is the one that the covariant components of the
-        # cross product need, so J × B follows without the metric.
-        current = SVector(D[3, 2] - D[2, 3], D[1, 3] - D[3, 1], D[2, 1] - D[1, 2])
-        force = cross(current, B♯(field, 0.0, ξ))
-        h = 1E-4
-        ∇p = [(pressure(ξ + h * (j .== 1:3), equ) - pressure(ξ - h * (j .== 1:3), equ)) /
-              2h
-              for j in 1:3]
-        @test norm(force - ∇p) < 1E-5 * norm(∇p)
-        @test pressure(ξ, equ) ≈ -flux_label(ξ, equ) / equ.R₀^4 rtol = 1E-14
+        for s in (0.2, 0.6, 0.9), ξ in model_points(equ, s, 8)
+
+            ψ = flux_label(ξ, equ)
+            @test force_residual(field, equ, ξ) ≤ 1E-12
+            @test B♭(field, 0, ξ)[3] ≈ toroidal(ψ, equ) rtol=1E-12 atol=1E-15
+            @test pressure(ξ, equ) ≈ -(1 - equ.α) * ψ / equ.R₀^4 rtol = 1E-14
+            @test all(f -> all(isfinite, f(field, 0, ξ)),
+                (A♭, DA♭, DDA♭, B♭, DB♭, DB, DDB, b♭, Db♭, DDb♭, a♭, c♭))
+
+            # The poloidal field is the one of ψ alone: √g Bˣ = ∂ψ/∂y and √g Bʸ = -∂ψ/∂x with the
+            # signed √g = -x R₀³, and A₂ has no term with α.
+            ∂ψ = DA♭(field, 0, ξ)[3, :]
+            @test B♭(field, 0, ξ)[1:2] ≈ [-∂ψ[2], ∂ψ[1]] / (ξ[1] * equ.R₀) rtol = 1E-12
+            @test A♭(field, 0, ξ)[2] ≈ -equ.B₀ * equ.R₀ * log(ξ[1]) / 2 rtol = 1E-14
+
+            # DDb♭ contains the second derivative of the toroidal field. The central difference of
+            # Db♭ with the step h has an error of the order of h² and of eps/h.
+            DD, h = DDb♭(field, 0, ξ), 1E-5
+            for k in 1:2
+                e = h * (1:3 .== k)
+                slope = (Db♭(field, 0, ξ + e) - Db♭(field, 0, ξ - e)) / 2h
+                @test norm(DD[:, :, k] - slope) ≤ 1E-6 * (1 + norm(DD))
+            end
+        end
     end
+end
+
+@testset "$(rpad("Pressure gradient of the Solov'ev equilibria", 60))" begin
+    ξ, h = SVector(1.1, 0.1, 0.3), 1E-4
+    for equ in SOLOVEV_PRESETS
+        field = FieldFunctions(equ)
+        slope = [(pressure(ξ + h * (j .== 1:3), equ) - pressure(ξ - h * (j .== 1:3), equ)) /
+                 2h
+                 for j in 1:3]
+        ∇p = -(1 - equ.α) / equ.R₀^4 * DA♭(field, 0, ξ)[3, :]
+        @test norm(slope - ∇p) ≤ 1E-5 * norm(∇p)
+        @test pressure(field, 0, ξ) == pressure(ξ, equ)
+    end
+end
+
+@testset "$(rpad("A Solov'ev field with a constant toroidal component", 60))" begin
+    for equ in (SolovevEquilibriumFRC(), SolovevDoubleXpointEquilibriumNSTX())
+        field = FieldFunctions(equ)
+        for ξ in model_points(equ, 0.9, 12)
+            @test B♭(field, 0, ξ)[3] ≈ equ.B₀ rtol=4*eps() atol=0
+            @test A♭(field, 0, ξ)[1] ≈ equ.B₀ * equ.R₀ * ξ[2] / (2 * ξ[1]) rtol=4*eps() atol=0
+        end
+    end
+end
+
+@testset "$(rpad("A Solov'ev field where F² < 0", 60))" begin
+    equ = SolovevEquilibriumNSTX()
+    field = FieldFunctions(equ)
+    ξ = [1.9, 0.3, 0.0]
+    @test flux_label(ξ, equ) > equ.B₀^2 * equ.R₀^2 / (2 * equ.α)
+    b = B♭(field, 0, ξ)
+    @test isnan(b[3])
+    @test all(isfinite, b[1:2])
+    @test isnan(A♭(field, 0, ξ)[1])
+    @test all(isfinite, A♭(field, 0, ξ)[2:3])
+end
+
+@testset "$(rpad("Toroidal field derivatives where F = 0", 60))" begin
+    for B₀ in (0.0, -0.0), α in (0.5, -0.5)
+
+        s = copysign(1.0, B₀)
+        @test ElectromagneticFields._toroidal_field(0, 0.0, 1.0, B₀, α) === s * 0.0
+        @test ElectromagneticFields._toroidal_field(1, 0.0, 1.0, B₀, α) ===
+              -s * sign(α) * Inf
+        @test ElectromagneticFields._toroidal_field(1, 0.0, 1.0, B₀, α) ===
+              ElectromagneticFields.ForwardDiff.derivative(
+            ψ -> ElectromagneticFields._toroidal_field(0, ψ, 1.0, B₀, α), 0.0)
+        @test ElectromagneticFields._toroidal_field(2, 0.0, 1.0, B₀, α) === -s * Inf
+    end
+end
+
+# ∫ (F(ψ(x, s)) - B₀) ds from 0 to y in BigFloat, with 20 Gauss nodes on each of 8 intervals. The
+# nodes are the eigenvalues of the Jacobi matrix, so the reference shares no rule with the package.
+const GAUSS = eigen(SymTridiagonal(zeros(20), [k / sqrt(4k^2 - 1) for k in 1:19]))
+
+function reference_potential(x, y, equ)
+    f(s) = toroidal(flux_label([x, s, 0], equ), equ) - big(equ.B₀)
+    h = y / 8
+    integral = h * sum(GAUSS.vectors[1, i]^2 *
+                   f(h * (j + (1 + big(GAUSS.values[i])) / 2)) for i in 1:20, j in 0:7)
+    equ.B₀ * equ.R₀ * y / 2x + equ.R₀ / x * integral
+end
+
+@testset "$(rpad("Vector potential of the Solov'ev equilibria", 60))" begin
+    for equ in SOLOVEV_PRESETS
+        field = FieldFunctions(equ)
+        scale = 1 + equ.R₀ * abs(equ.B₀)
+        # ψ has no value at x ≤ 0, which the vertical segments of the FRC come close to
+        size = equ.κ > 5 ? 0.9 : 1.0
+        for ξ in model_points(equ, size, 12)
+            x, y = big(ξ[1]), big(ξ[2])
+            @test abs(A♭(field, 0, ξ)[1] - reference_potential(x, y, equ)) ≤
+                  1E-14 * scale / x
+
+            h = big"1E-6"
+            ref(k) = reference_potential(x + k * h, y, equ)
+            @test abs(DA♭(field, 0, ξ)[1, 1] - (ref(1) - ref(-1)) / 2h) ≤ 1E-9 * scale / x^4
+            DD = DDA♭(field, 0, ξ)
+            @test abs(DD[1, 1, 1] - (ref(1) - 2ref(0) + ref(-1)) / h^2) ≤ 1E-7 * scale / x^6
+            @test DD[1, 1, 2] ≈ DD[1, 2, 1] rtol=1E-12 atol=1E-14
+        end
+    end
+end
+
+@testset "$(rpad("Number types of the toroidal field", 60))" begin
+    for T in (Float32, Float64, BigFloat)
+        equ = SolovevEquilibrium(parse.(T, (
+            "0.85", "0.3", "0.78", "2.0", "0.35", "1.0"))...)
+        field = FieldFunctions(equ)
+        for ξ in model_points(equ, T(6) / 10, 8)
+            @test eltype(B♭(field, 0, ξ)) == T
+            @test eltype(A♭(field, 0, ξ)) == T
+            @test force_residual(field, equ, ξ) ≤ 1000 * eps(T)
+            # The quadrature rule has the nodes of Float64.
+            tolerance = T === BigFloat ? 1E-14 : 100 * eps(T)
+            reference = reference_potential(big(ξ[1]), big(ξ[2]), equ)
+            @test abs(A♭(field, 0, ξ)[1] - reference) ≤ tolerance
+        end
+        # A built field converts its result, so the two functions in it are called here directly.
+        x, y = T(11) / 10, T(1) / 5
+        for α in (zero(T), one(T)), order in 0:2
+
+            @test @inferred(ElectromagneticFields._toroidal_field(
+                order, x, equ.R₀, equ.B₀, α)) isa T
+            @test @inferred(ElectromagneticFields._toroidal_integral(
+                order, x, y, equ.R₀, equ.B₀, α, equ.c[1], equ.c[2], equ.c[3], equ.c[4],
+                equ.c[5], equ.c[6], equ.c[7])) isa T
+        end
+    end
+
+    # A narrower ψ promotes with the equilibrium parameters for both α = 0 and α ≠ 0.
+    for α in (0.0, 0.5), order in 0:2
+
+        @test @inferred(ElectromagneticFields._toroidal_field(
+            order, Float32(0.0), 1.0, 0.5, α)) isa Float64
+    end
+end
+
+# A `MappedEquilibrium` can forward its potential to a Solov'ev equilibrium. Then A₁ gets numbers, and
+# dual numbers for the derivatives, in place of the symbols of a trace.
+@testset "$(rpad("The potential of the Solov'ev equilibria without a trace", 60))" begin
+    potential(ξ, equ) = ElectromagneticFields.A₁(ξ, equ)
+    gradient(ξ, equ) = ElectromagneticFields.ForwardDiff.gradient(x -> potential(x, equ), ξ)
+    for equ in SOLOVEV_PRESETS
+        field = FieldFunctions(equ)
+        for ξ in SVector{3}.(model_points(equ, 0.9, 8))
+            @test potential(ξ, equ) ≈ A♭(field, 0, ξ)[1] rtol=1E-13 atol=1E-15
+            @test gradient(ξ, equ) ≈ DA♭(field, 0, ξ)[1, :] rtol=1E-11 atol=1E-13
+            @test min_allocated(potential, ξ, equ) == 0
+            @test min_allocated(gradient, ξ, equ) == 0
+        end
+    end
+    @test min_allocated(collect, [1.0, 2.0]) > 0
+end
+
+@testset "$(rpad("The smooth Solov'ev presets share their code", 60))" begin
+    iter, nstx, frc = FieldFunctions.((SolovevEquilibriumITER(), SolovevEquilibriumNSTX(),
+        SolovevEquilibriumFRC()))
+    @test functions(iter).A♭.f === functions(nstx).A♭.f === functions(frc).A♭.f
+    @test functions(iter).B♭.f === functions(nstx).B♭.f === functions(frc).B♭.f
+end
+
+# A₁ enters the quantities of a field with two derivatives at most.
+@testset "$(rpad("No third x-derivative of the toroidal integral", 60))" begin
+    Symbolics = ElectromagneticFields.Symbolics
+    x, y = Symbolics.variable(:x), Symbolics.variable(:y)
+    second = Symbolics.derivative(
+        Symbolics.derivative(
+            ElectromagneticFields.A₁([x, y, 0], SolovevEquilibriumITER()), x), x)
+    @test_throws r"^ArgumentError: .* has no x-derivative of the order 3" Symbolics.derivative(
+        second, x)
 end

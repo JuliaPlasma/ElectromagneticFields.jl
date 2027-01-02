@@ -3,9 +3,11 @@ module ElectromagneticFields
 using GeometricBase
 using LinearAlgebra
 using PrecompileTools
+using QuadratureRules: gauss_legendre_nodes, gauss_legendre_weights
 using RuntimeGeneratedFunctions
 using StaticArrays
 using Symbolics
+using Symbolics.SymbolicUtils: term
 
 import ConstructionBase
 import ForwardDiff
@@ -93,6 +95,7 @@ include("analytic/penning_trap_uniform.jl")
 include("analytic/quadratic_potentials.jl")
 include("analytic/solovev_abstract.jl")
 include("analytic/solovev.jl")
+include("analytic/solovev_toroidal.jl")
 include("analytic/solovev_symmetric.jl")
 include("analytic/singular.jl")
 include("analytic/symmetric_quadratic.jl")
