@@ -3,6 +3,8 @@ using LinearAlgebra
 using StaticArrays
 using Test
 
+include("../helpers/allocations.jl")
+
 @testset "$(rpad("Flux label of the Solov'ev equilibria", 60))" begin
     ξ = [1.1, 0.1, 0.3]
     for equ in (SolovevEquilibriumITER(), SolovevEquilibriumNSTX(), SolovevEquilibriumFRC(),
@@ -351,6 +353,23 @@ end
                 equ.c[5], equ.c[6], equ.c[7])) isa T
         end
     end
+end
+
+# A `MappedEquilibrium` can forward its potential to a Solov'ev equilibrium. Then A₁ gets numbers, and
+# dual numbers for the derivatives, in place of the symbols of a trace.
+@testset "$(rpad("The potential of the Solov'ev equilibria without a trace", 60))" begin
+    potential(ξ, equ) = ElectromagneticFields.A₁(ξ, equ)
+    gradient(ξ, equ) = ElectromagneticFields.ForwardDiff.gradient(x -> potential(x, equ), ξ)
+    for equ in SOLOVEV_PRESETS
+        field = FieldFunctions(equ)
+        for ξ in SVector{3}.(model_points(equ, 0.9, 8))
+            @test potential(ξ, equ) ≈ A♭(field, 0, ξ)[1] rtol=1E-13 atol=1E-15
+            @test gradient(ξ, equ) ≈ DA♭(field, 0, ξ)[1, :] rtol=1E-11 atol=1E-13
+            @test min_allocated(potential, ξ, equ) == 0
+            @test min_allocated(gradient, ξ, equ) == 0
+        end
+    end
+    @test min_allocated(collect, [1.0, 2.0]) > 0
 end
 
 @testset "$(rpad("The smooth Solov'ev presets share their code", 60))" begin

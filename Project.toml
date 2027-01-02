@@ -23,7 +23,7 @@ Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
 ElectromagneticFieldsMakieExt = "Makie"
 
 [compat]
-Combinatorics = "1"
+Combinatorics = "1.0.2"
 ConstructionBase = "1.6"
 ForwardDiff = "1.4.1"
 GeometricBase = "0.15.0"

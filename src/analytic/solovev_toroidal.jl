@@ -44,22 +44,36 @@ end
 const _TOROIDAL_NODES = SVector{32}(gauss_legendre_nodes(32))
 const _TOROIDAL_WEIGHTS = SVector{32}(gauss_legendre_weights(32))
 
-# The k-th derivative with respect to x of ∫₀ʸ (F(ψ(x, s)) - B₀) ds, for k ≤ 2.
-function _toroidal_integral(k, x, y, R₀, B₀, α, c::Vararg{Any, N}) where {N}
+# ∫₀ʸ D(F(ψ(·, s)) - B₀, x) ds, where D(f, x) is the value or a derivative of f at x.
+function _toroidal_quadrature(D::DT, x, y, R₀, B₀, α, c) where {DT}
     T = float(promote_type(typeof(x), typeof(y), typeof(α)))
     total = zero(T)
     iszero(α) && return total
     for (node, weight) in zip(_TOROIDAL_NODES, _TOROIDAL_WEIGHTS)
         s = T(node) * y
         f(z) = _toroidal_field(0, _solovev_flux(SVector(z, s), α, c), R₀, B₀, α) - B₀
-        ∂f(z) = ForwardDiff.derivative(f, z)
-        total += T(weight) *
-                 (k == 0 ? f(x) : k == 1 ? ∂f(x) : ForwardDiff.derivative(∂f, x))
+        total += T(weight) * D(f, x)
     end
     y * total
 end
 
+_value(f, x) = f(x)
+_second_derivative(f, x) = ForwardDiff.derivative(z -> ForwardDiff.derivative(f, z), x)
+
+# The k-th derivative with respect to x of ∫₀ʸ (F(ψ(x, s)) - B₀) ds, for k ≤ 2. The generated code calls
+# this function, and holds each coefficient as an argument of its own.
+function _toroidal_integral(k, x, y, R₀, B₀, α, c::Vararg{Any, N}) where {N}
+    k == 0 ? _toroidal_quadrature(_value, x, y, R₀, B₀, α, c) :
+    k == 1 ? _toroidal_quadrature(ForwardDiff.derivative, x, y, R₀, B₀, α, c) :
+    _toroidal_quadrature(_second_derivative, x, y, R₀, B₀, α, c)
+end
+
 _toroidal_integral(k, x::Num, args...) = _opaque(_toroidal_integral, k, x, args...)
+
+# The integral in A₁ for the coefficients `c` of an equilibrium. Numbers take the vector as it is: its
+# length is not part of its type, so passing its elements as arguments allocates.
+_toroidal_potential(x, y, R₀, B₀, α, c) = _toroidal_quadrature(_value, x, y, R₀, B₀, α, c)
+_toroidal_potential(x::Num, y, R₀, B₀, α, c) = _toroidal_integral(0, x, y, R₀, B₀, α, c...)
 
 Symbolics.@register_derivative _toroidal_integral(args...) I begin
     k = _order(args[1])
@@ -78,5 +92,5 @@ end
 function A₁(x::AbstractVector, equ::AbstractSolovevEquilibrium)
     (; R₀, B₀, α, c) = equ
     B₀ * R₀ * x[2] / x[1] / 2 +
-    R₀ / x[1] * _toroidal_integral(0, x[1], x[2], R₀, B₀, α, c...)
+    R₀ / x[1] * _toroidal_potential(x[1], x[2], R₀, B₀, α, c)
 end

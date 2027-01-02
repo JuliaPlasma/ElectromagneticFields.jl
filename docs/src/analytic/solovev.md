@@ -224,8 +224,11 @@ A_1 (x, y) = \frac{B_0 R_0}{2} \, \frac{y}{x}
 up to the sixth, and such a root has no antiderivative in elementary functions in general. For
 ``\alpha = 0`` the integrand is zero. The path goes from the midplane to the point along ``y``. Another
 path, or another split of the field between ``A_1`` and ``A_2``, changes ``\mathbf{A}`` by a gradient. The
-formula needs ``F`` on the whole path, so ``A_1`` is `NaN` where the path crosses a region with
-``F^2 < 0``, also if the magnetic field at the point itself has a value.
+formula needs ``F`` on the whole path, so ``A_1`` has no value where the path crosses a region with
+``F^2 < 0``, also if the magnetic field at the point itself has one. The code does not detect every such
+point: it evaluates ``F`` at the nodes of the quadrature below, and returns `NaN` only if one of them
+lies in the region. If the region is between two nodes, or between the last node and the point, the
+result is a finite number without a meaning.
 
 **Quadrature.** A Gauss-Legendre rule with 32 nodes ``t_i`` and weights ``w_i`` on ``[0, 1]`` gives
 ```math
@@ -243,8 +246,8 @@ left. The nodes have double precision, so this is also the accuracy for paramete
 \frac{\partial}{\partial y} \int_0^y \frac{\partial^k f}{\partial x^k} \, ds
 = \frac{\partial^k f}{\partial x^k} (x, y) .
 ```
-The first one uses the same nodes, and the second one no quadrature. So these quantities contain the
-quadrature, and no others do:
+The first one uses the same nodes, and the second one no quadrature. So these quantities of the generated
+code contain the quadrature, and no others do:
 
 - ``A_1`` in `A♭` and `A♯`,
 - ``\partial_x A_1`` in `DA♭`,
@@ -254,6 +257,15 @@ The magnetic field contains ``A_1`` only through ``\partial_y A_1``. So ``\mathb
 and all their derivatives have the accuracy of the number type, in `BigFloat` too. The quadrature
 evaluates ``\psi`` 32 times, so for ``\alpha \neq 0`` the potential takes some microseconds where the
 magnetic field takes some tens of nanoseconds.
+
+A [`MappedEquilibrium`](@ref) that takes its potential from one of these equilibria has no generated
+code. ForwardDiff differentiates the quadrature there, so for ``\alpha \neq 0`` the magnetic field
+contains its error and takes some microseconds too.
+
+**A subtype of `AbstractSolovevEquilibrium`** inherits ``A_1``. The integrand contains the flux function
+of this page with the parameters `α` and `c` of the subtype, where `c` holds 7 or 12 coefficients. A
+subtype with another ``A_3`` needs a method of `A₁` of its own. Without one, its field is not in force
+balance, and no error tells so.
 
 | statement | status |
 |:--|:--|

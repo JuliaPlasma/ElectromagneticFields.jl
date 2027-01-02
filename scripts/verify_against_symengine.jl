@@ -140,14 +140,17 @@ end
 isframe(name) = name[1] in ('a', 'c')
 
 # 0.8 gave every Solov'ev equilibrium on (R/R₀, Z/R₀, ϕ) a constant covariant toroidal field. For
-# α ≠ 0 this field is F(ψ) = ±√(B₀² - 2αψ/R₀²), so these four presets have other values than the
-# reference for every quantity that contains B₃ or A₁. Such a quantity is counted as changed and not
-# compared. The perpendicular frame depends on B₃ too, and `isframe` reports it.
+# α ≠ 0 this field is F(ψ) = ±√(B₀² - 2αψ/R₀²), so the quantities of these four presets that depend on
+# it have no reference value. `istoroidal` names them, and they are counted as changed and not
+# compared. The perpendicular frame depends on the toroidal field too, and `isframe` reports it.
 const CHANGED = ("SolovevITER", "SolovevNSTX", "SolovevXpointITER", "SolovevXpointNSTX")
 
 # A₁ and its derivatives; |B| and its derivatives; the toroidal component of B and its derivatives;
-# the two cartesian components of B across the axis of symmetry; and the unit vector b.
+# the two cartesian components of B across the axis of symmetry; and the unit vector b. The fields are
+# axisymmetric, so a derivative in x₃ is zero for every toroidal field and is compared. The exceptions
+# are the two cartesian components of b across the axis of symmetry, which turn with the angle x₃.
 function istoroidal(name)
+    occursin("dx₃", name) && return name in ("db₍₁₎dx₃", "db₍₂₎dx₃")
     occursin(r"^(A[¹₁]|d²?A₁.*|B|d²?Bdx.*|B[³₃]|B₁₂|B₂₁|dB₃.*|B₍[₁₂]₎|b.*|d²?b.*)$", name)
 end
 
