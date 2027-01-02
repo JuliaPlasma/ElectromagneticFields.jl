@@ -7,24 +7,91 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
 not covered here; see the git history for those.
 
 
-## [Unreleased]
+## [0.10.0] - 2027-01-02
 
-### Added
+### Breaking Changes
+
+- **The Solov'ev equilibria with `α ≠ 0` have another toroidal field, which balances their pressure.**
+  The covariant toroidal field of `SolovevEquilibrium`, `SolovevXpointEquilibrium` and
+  `SolovevDoubleXpointEquilibrium` is `F(ψ) = ±√(B₀² - 2αψ/R₀²)` with the sign of `B₀`. It was the
+  constant `B₀`, with which the field is in force balance for `α = 0` only. With `F(ψ)`,
+  `(∇ × B) × B = ∇p` holds with the pressure `p = -(1 - α) ψ / R₀⁴` for every `α`, and `B₀` is the
+  covariant toroidal field at the plasma boundary.
+  - Changed presets: `SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevXpointEquilibriumITER`
+    and `SolovevXpointEquilibriumNSTX`. For ITER the toroidal field changes by less than `10⁻⁵` of its
+    value in the plasma. For `SolovevEquilibriumNSTX` it rises from 0.3 to 0.825 on the magnetic axis,
+    and for `SolovevXpointEquilibriumNSTX` it falls from 0.3 to 0.238.
+  - Unchanged: `SolovevEquilibriumFRC` and `SolovevDoubleXpointEquilibriumNSTX`, which have `α = 0`, the
+    poloidal field and the flux function of every preset, and `SolovevSymmetricEquilibrium`.
+  - The component `A₁` of the vector potential contains an integral over `F`, which a quadrature with 32
+    nodes evaluates. For `α ≠ 0`, `A♭` takes about 2 µs instead of 0.02 µs, `DA♭` about 5 µs and `DDA♭`
+    about 10 µs. For `α = 0`, `DA♭` takes about 30 ns instead of 20 ns and `DDA♭` about 50 ns instead of
+    16 ns. The magnetic field and its derivatives contain no quadrature. For every `α` they take about
+    1.5 times as long as with the constant field.
+  - A `MappedEquilibrium` that takes its potential from one of these equilibria differentiates the
+    quadrature. For `α ≠ 0`, `B♭` takes about 5 µs for a smooth preset and 7 µs for one with an X-point,
+    instead of 0.3 µs. `DDb♭` takes about 70 µs instead of 2.4 µs for a smooth preset, and about 120 µs
+    instead of 4 µs for one with an X-point. Its compilation takes about 6 s instead of 3 s.
+  - The toroidal field is `NaN` where `2αψ > B₀²R₀²`. For the presets this happens outside the plasma
+    only.
+  - A subtype of `AbstractSolovevEquilibrium` inherits this `A₁`, which reads the fields `α` and `c`. A
+    subtype without them, or with another flux function, needs a method of `A₁` of its own.
+  - QuadratureRules is a new dependency. Its Polynomials 4 excludes Combinatorics 1.0.0 and 1.0.1, so the
+    lower bound of Combinatorics is 1.0.2.
+
+### New Features
+
+- **An exact vacuum field with nested toroidal flux surfaces**, `CubicVacuumEquilibrium`. It has no
+  symmetry direction and the rotational transform −1 on every surface, in the coordinates of its field
+  lines. It follows O. E. López, arXiv:2610.29921, and has all six functions of the magnetic flux and the
+  pictures of `plot_flux_surfaces`. The page "Exact Vacuum Field from a Cubic" derives every formula.
+- **A chart can be given by its map to cartesian coordinates alone**, as a subtype of
+  `MappedEquilibrium`. Such an equilibrium defines the map, the vector potential and `periodic`, and no
+  metric, no volume element and no inverse. `FieldFunctions` gives every quantity from automatic
+  differentiation, without a symbolic trace, and `from_cartesian` inverts the map numerically inside the
+  plasma boundary. A perturbation throws an `ArgumentError`. ForwardDiff is a new dependency.
+- **Two families of exact three-dimensional MHD equilibria with pressure**,
+  `ConstantTransformEquilibrium` and `ShearedTransformEquilibrium`. They satisfy
+  `(∇ × B) × B = ∇p` in closed form on nested toroidal flux surfaces without a symmetry direction,
+  the first with the rotational transform 2 on every surface, the second with a transform that varies
+  from surface to surface. They follow M. Landreman, arXiv:2609.26742, and O. Issan, J. Citrin,
+  M. Landreman and B. Tracey, arXiv:2610.07304. The page "Exact Three-Dimensional Equilibria" derives
+  every formula. Both are in the precompile workload, so the first field of a session stays fast, and
+  the precompilation of the package takes about twice as long.
+- **Functions of the magnetic flux**: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`,
+  `flux_surface` and `rotational_transform`. The two exact three-dimensional equilibria have all six,
+  `SolovevEquilibrium` has all but the last, and `SolovevXpointEquilibrium` has the first three. The
+  pressure of a Solov'ev equilibrium exists for every `α`. A missing function throws an
+  `ArgumentError`, and so does `flux_surface` at an angle where a surface is open, as the boundary of
+  `SolovevEquilibriumFRC` is at `x = 0`.
+- **`plot_flux_surfaces` and `plot_flux_surfaces!` draw flux surfaces in three dimensions**, with `|B|`
+  as colour, a cut that shows the cross-sections, and field lines on request. They work for the two
+  exact three-dimensional equilibria and for `SolovevEquilibrium`, and need Makie like
+  `plot_equilibrium`.
+
+### Bug Fixes
+
+- **The Solov'ev equilibria can be built in `Float32` and `BigFloat`.** `SolovevEquilibrium`,
+  `SolovevXpointEquilibrium` and `SolovevDoubleXpointEquilibrium` solved for their coefficients in
+  `Float64`, so parameters in `Float32` or `BigFloat` gave a `MethodError`. The coefficients now have
+  the type of the parameters, and its precision.
+- **Two errors in docstrings are corrected.** The formula for `ψ₅` of the Solov'ev equilibria lacked
+  a minus sign, and the examples of `plot_equilibrium` and `plot_equilibrium!` called functions that
+  do not exist. They use `SolovevEquilibriumITER()` and `SolovevEquilibriumNSTX()`.
+
+### Changed
 
 - **ExplicitImports.jl runs as part of the `core` test suite**, in
   `test/quality/explicit_imports.jl`. The test checks `ElectromagneticFields` and
   `ElectromagneticFieldsMakieExt` with `test_explicit_imports`, guarding against stale explicit
   imports, non-owner imports and qualified accesses, self-qualified accesses, and new non-public
   imports or qualified accesses.
-### Changed
-
 - **Analytic equilibrium allocation checks read through `min_allocated` in
   `test/helpers/allocations.jl`**, replacing the single-reading `allocations` wrapper in
   `test/analytic/equilibria.jl`. Warming once behind the function barrier and taking the minimum
   of five warm readings filters sporadic runtime or cross-thread allocation spikes; positive
   controls and unit tests verify barrier sensitivity, warm-up exclusion, spike rejection, final
   reading participation, `n >= 1` validation, and keyword forwarding.
-
 
 ## [0.9.3] - 2026-11-14
 
