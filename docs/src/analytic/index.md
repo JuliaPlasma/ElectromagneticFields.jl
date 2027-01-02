@@ -16,6 +16,7 @@ listed below, [Fields](../fields.md) for the field quantities each of them provi
 | [Dipole](@ref) | ``(x,y,z)`` | magnetic dipole |
 | [Exact Three-Dimensional Equilibria](@ref) | ``(x,y,z)`` | two MHD equilibria with pressure and no symmetry direction |
 | [Exact Vacuum Field from a Cubic](@ref) | ``(\lambda,\beta,\varphi)`` | vacuum field with nested flux surfaces and no symmetry direction |
+| [Exact Equilibria with N Field Periods](@ref) | ``(\rho,\zeta,\eta)`` | MHD equilibria with pressure and any number of field periods, some of them knotted |
 | [Penning Traps](@ref) | ``(x,y,z)`` | three Penning trap configurations |
 | [Quadratic Potentials](@ref) | ``(x,y,z)`` | electromagnetic field with quadratic potentials |
 | [Singular Field](@ref) | ``(x,y,z)`` | magnetic field diverging on the axis |

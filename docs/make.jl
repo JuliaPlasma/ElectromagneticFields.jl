@@ -24,6 +24,7 @@ makedocs(
             "Dipole" => "analytic/dipole.md",
             "Exact Three-Dimensional Equilibria" => "analytic/exact_3d.md",
             "Exact Vacuum Field from a Cubic" => "analytic/cubic_vacuum.md",
+            "Exact Equilibria with N Field Periods" => "analytic/field_periods.md",
             "Penning Traps" => "analytic/penning_traps.md",
             "Quadratic Potentials" => "analytic/quadratic_potentials.md",
             "Singular Field" => "analytic/singular.md",

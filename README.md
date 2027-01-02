@@ -67,6 +67,7 @@ E♭(perturbed, 0.0, [0.5, 0.5, 0.125])
 - **Solov'ev Grad–Shafranov equilibria**: smooth (`SolovevEquilibrium`), single X-point (`SolovevXpointEquilibrium`), double X-point (`SolovevDoubleXpointEquilibrium`), and symmetric (`SolovevSymmetricEquilibrium`), with ITER, NSTX, and FRC presets (`SolovevEquilibriumITER`, `SolovevEquilibriumNSTX`, `SolovevEquilibriumFRC`, `SolovevXpointEquilibriumITER`, `SolovevXpointEquilibriumNSTX`, `SolovevDoubleXpointEquilibriumNSTX`).
 - **Exact three-dimensional MHD equilibria with pressure**: constant (`ConstantTransformEquilibrium`) and sheared (`ShearedTransformEquilibrium`) rotational transform.
 - **Exact vacuum field with nested toroidal flux surfaces**: `CubicVacuumEquilibrium`, without a symmetry direction and with the rotational transform −1, in the coordinates of its field lines.
+- **Exact MHD equilibria with any number of field periods**: `FieldPeriodEquilibrium`, with pressure and an integer rotational transform, in the coordinates of its field lines. Some of them are knotted.
 - **Penning traps**: uniform (`PenningTrapUniformEquilibrium`), magnetic bottle (`PenningTrapBottleEquilibrium`), and asymmetric (`PenningTrapAsymmetricEquilibrium`) configurations.
 - **Other analytical fields**: Arnold–Beltrami–Childress (`ABCEquilibrium`), magnetic dipole (`DipoleField`), quadratic potentials (`QuadraticPotentialsField`), singular field (`SingularEquilibrium`), symmetric quadratic field (`SymmetricQuadraticEquilibrium`), and theta pinch (`ThetaPinchEquilibrium`).
 - **Perturbations**: `EzCosZPerturbation` (1D Cartesian electrostatic perturbation), combined with any equilibrium on a matching chart via `FieldFunctions(equ, pert)` with volume-element (`J`) and metric consistency checks.
@@ -84,7 +85,7 @@ Every field and chart accessor returns a scalar or a `StaticArrays` tensor follo
 
 Metadata and container accessors return the corresponding stored values (`NamedTuple`, `Int`, `SVector{3, Bool}`, or field objects): `functions`, `parameters`, `coordinates`, `orientation`, `periodic`, `equilibrium`, `perturbation`.
 
-The exact three-dimensional equilibria, the exact vacuum field and the Solov'ev equilibria also have functions of the magnetic flux: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`, `flux_surface`, and `rotational_transform`.
+The exact three-dimensional equilibria, the exact vacuum field, the equilibria with N field periods and the Solov'ev equilibria also have functions of the magnetic flux: `flux_label`, `boundary_label`, `pressure`, `magnetic_axis`, `flux_surface`, and `rotational_transform`.
 Not every one of these equilibria has all of them.
 
 ### Plotting
