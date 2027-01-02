@@ -98,7 +98,7 @@ Every equilibrium built on `CartesianEquilibrium` uses the identity map `(x, y, 
 `J = 1` and the chart is right-handed. The families below it define their own coordinates. Four of them
 are left-handed — in each case because the toroidal angle `ϕ` sits in the third slot where the
 right-handed ordering would put the second poloidal coordinate. `CubicVacuumEquilibrium` is
-right-handed.
+right-handed. The orientation of `FieldPeriodEquilibrium` depends on its parameters.
 
 | chart | coordinates `(ξ¹, ξ², ξ³)` | `J` | `det DF` | orientation |
 |:--|:--|:--|:--|:--:|
@@ -108,6 +108,7 @@ right-handed.
 | `AxisymmetricTokamakToroidalRegularizationEquilibrium` | `(r, θ, ϕ)` | `r R` | `-r R` | `-1` |
 | `AbstractSolovevEquilibrium` | `(R/R₀, Z/R₀, ϕ)` | `R R₀²` | `-R R₀²` | `-1` |
 | `CubicVacuumEquilibrium` | `(λ, β, φ)` | `B₀² / (2λ B²)` | `+B₀² / (2λ B²)` | `+1` |
+| `FieldPeriodEquilibrium` | `(ρ, ζ, η)` | `abs(c₀(ρ) - c₂(ρ) η²)` | `c₀(ρ) - c₂(ρ) η²` | `+1` or `-1` |
 
 Concretely: `AxisymmetricTokamakCartesianEquilibrium`, `SolovevSymmetricEquilibrium`,
 `ThetaPinchEquilibrium`, `DipoleField`, `ABCEquilibrium`, `SingularEquilibrium`,
@@ -116,6 +117,7 @@ Concretely: `AxisymmetricTokamakCartesianEquilibrium`, `SolovevSymmetricEquilibr
 `AxisymmetricTokamakCylindricalEquilibrium`, `AxisymmetricTokamakToroidalEquilibrium`,
 `AxisymmetricTokamakToroidalRegularizationEquilibrium` and every Solov'ev equilibrium other than
 `SolovevSymmetricEquilibrium` (which is a cartesian chart despite the name) are left-handed.
+`FieldPeriodEquilibrium` is right-handed for its default parameters.
 
 [`FieldFunctions`](@ref) stores the sign as a value rather than generating a function for it, since
 it depends on neither `t` nor `ξ`, and `orientation(field)` returns it. A loaded field therefore

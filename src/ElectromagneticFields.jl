@@ -66,6 +66,7 @@ export ConstantTransformEquilibrium, ShearedTransformEquilibrium
 export CubicVacuumEquilibrium
 export DipoleField
 export EzCosZPerturbation
+export FieldPeriodEquilibrium
 export PenningTrapAsymmetricEquilibrium
 export PenningTrapBottleEquilibrium
 export PenningTrapUniformEquilibrium
@@ -89,6 +90,7 @@ include("analytic/cubic_vacuum.jl")
 include("analytic/dipole.jl")
 include("analytic/exact_3d.jl")
 include("analytic/ezcosz.jl")
+include("analytic/field_periods.jl")
 include("analytic/penning_trap_asymmetric.jl")
 include("analytic/penning_trap_bottle.jl")
 include("analytic/penning_trap_uniform.jl")
@@ -121,7 +123,8 @@ include("plots.jl")
 # `@setup_workload` code runs during precompilation, but PrecompileTools does not put it into the
 # package image, so an equilibrium constructed there is compiled afresh in every session. The two
 # placements measure 0.06 s and 0.70 s in a fresh process, at the same precompilation cost, for the
-# twenty equilibria other than the two exact three-dimensional ones and the `CubicVacuumEquilibrium`.
+# twenty equilibria other than the two exact three-dimensional ones, the `CubicVacuumEquilibrium` and
+# the `FieldPeriodEquilibrium`.
 #
 # Every Solov'ev preset is named, not one per type. Four of them repeat the two ITER presets'
 # types, so the generated code is a cache hit for them, but each preset is its own function and
@@ -151,6 +154,7 @@ include("plots.jl")
             ShearedTransformEquilibrium(),
             CubicVacuumEquilibrium(),
             DipoleField(),
+            FieldPeriodEquilibrium(),
             PenningTrapUniformEquilibrium(),
             PenningTrapBottleEquilibrium(),
             PenningTrapAsymmetricEquilibrium(),

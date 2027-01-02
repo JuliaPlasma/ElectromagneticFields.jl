@@ -210,7 +210,7 @@ are for a workload without the two
 [exact three-dimensional equilibria](analytic/exact_3d.md). Their expressions are much longer: with
 them the precompilation takes about twice as long and the package image grows from 52 MiB to 73 MiB,
 while the time for a fresh session to build all fields stays the same. The figures also leave out
-[`CubicVacuumEquilibrium`](@ref), which has no trace.
+[`CubicVacuumEquilibrium`](@ref) and [`FieldPeriodEquilibrium`](@ref), which have no trace.
 
 The workload names every shipped Solov'ev *preset*, not one per type. Those seven span three types,
 so a field is a cache hit for all but the first of each — but a preset is its own function and has
@@ -418,6 +418,9 @@ region: it ends at the surface with the label `boundary_label(equ)`. The steps a
 3. A solution is accepted when its residual is of the order of the rounding error and its label is not
    above that of the boundary. A label above it by rounding is accepted.
 4. A coordinate with the period ``2 \pi`` is reduced to ``[0, 2\pi)``.
+
+[`FieldPeriodEquilibrium`](@ref) has its own starts, its own limit for the trial points and its own
+condition in step 3. [Exact Equilibria with N Field Periods](@ref) gives the reasons.
 
 For a point of ForwardDiff's dual numbers the iteration runs on the values alone. The derivative of the
 solution is ``DF^{-1}`` at that solution, by the inverse function theorem.

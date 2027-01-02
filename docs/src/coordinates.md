@@ -30,7 +30,7 @@ range, positive orientation.
 A chart can also be given by its map alone, as a [`MappedEquilibrium`](@ref). Then the metric, the volume
 element and the inverse are computed from the map; see [Charts Given by Their Map](@ref).
 
-Six charts are in use:
+Seven charts are in use:
 
 | chart | ``(\xi^1, \xi^2, \xi^3)`` | metric ``g_{ij}`` | ``J`` | orientation |
 |:--|:--|:--|:--|:--:|
@@ -40,6 +40,7 @@ Six charts are in use:
 | `AxisymmetricTokamakToroidalRegularization` | ``(r, \theta, \phi)`` | ``\mathrm{diag}(1, r^2, R^2)`` | ``r R`` | ``-1`` |
 | `AbstractSolovevEquilibrium` | ``(R/R_0, Z/R_0, \phi)`` | ``\mathrm{diag}(R_0^2, R_0^2, R^2)`` | ``R R_0^2`` | ``-1`` |
 | [`CubicVacuumEquilibrium`](@ref) | ``(\lambda, \beta, \varphi)`` | from the map, not diagonal | ``B_0^2 / (2 \lambda \|\mathbf{B}\|^2)`` | ``+1`` |
+| [`FieldPeriodEquilibrium`](@ref) | ``(\rho, \zeta, \eta)`` | from the map, not diagonal | ``\|c_0 (\rho) - c_2 (\rho) \, \eta^2\|`` | ``+1`` or ``-1``, from the parameters |
 
 Note that `SolovevSymmetric` is a cartesian equilibrium despite its name, and that the Solov'ev
 chart coordinates are dimensionless, which is where the factors of ``R_0^2`` in its metric come
@@ -213,7 +214,7 @@ perpendicular frame, both need the *signed* determinant
 \det DF = \mathrm{orientation} \cdot J .
 ```
 
-Four of the six charts above are left-handed, because the toroidal angle sits in the third slot
+Four of the seven charts above are always left-handed, because the toroidal angle sits in the third slot
 where the right-handed ordering would put the second poloidal coordinate — ``(R, Z, \phi)`` rather
 than ``(R, \phi, Z)``. This is not a corner case, and getting it wrong has no visible symptom other
 than a magnetic field pointing the wrong way. Each equilibrium therefore declares its handedness

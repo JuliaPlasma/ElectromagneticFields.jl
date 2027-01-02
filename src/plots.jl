@@ -26,8 +26,8 @@ surfaces; that is the third covariant component `A₃` of the vector potential �
 remaining fields defined in cartesian coordinates it is a panel per vector potential
 component, and for the ABC field the absolute value of the magnetic field in three
 mid-planes. For [`ConstantTransformEquilibrium`](@ref),
-[`ShearedTransformEquilibrium`](@ref) and [`CubicVacuumEquilibrium`](@ref) it is the
-picture of [`plot_flux_surfaces`](@ref).
+[`ShearedTransformEquilibrium`](@ref), [`CubicVacuumEquilibrium`](@ref) and
+[`FieldPeriodEquilibrium`](@ref) it is the picture of [`plot_flux_surfaces`](@ref).
 
 The figure `size` defaults to one chosen per equilibrium, and everything in `figure`
 is passed on to `Makie.Figure`. Both can carry a size; the precedence is the
@@ -48,9 +48,10 @@ plot_equilibrium!(position, equ; kwargs...)
 Draws `equ` at `position`, which is any `Makie` grid position such as `fig[1,2]`, and
 returns the `Axis` it created, or the vector of axes for the equilibria that draw more
 than one panel. [`ConstantTransformEquilibrium`](@ref),
-[`ShearedTransformEquilibrium`](@ref) and [`CubicVacuumEquilibrium`](@ref) return the
-`Axis3` of [`plot_flux_surfaces!`](@ref) and take its keyword arguments in place of
-those below. This is what to use for composing several equilibria into a single figure:
+[`ShearedTransformEquilibrium`](@ref), [`CubicVacuumEquilibrium`](@ref) and
+[`FieldPeriodEquilibrium`](@ref) return the `Axis3` of [`plot_flux_surfaces!`](@ref) and
+take its keyword arguments in place of those below. This is what to use for composing
+several equilibria into a single figure:
 
 ```julia
 using CairoMakie
@@ -121,8 +122,9 @@ it created. `Makie` needs to be loaded for this method to exist.
 The picture exists for each equilibrium with methods of [`flux_surface`](@ref),
 [`flux_label`](@ref), [`magnetic_axis`](@ref) and [`boundary_label`](@ref), from which a
 [`FieldFunctions`](@ref) can be built: [`ConstantTransformEquilibrium`](@ref),
-[`ShearedTransformEquilibrium`](@ref), [`CubicVacuumEquilibrium`](@ref) and
-[`SolovevEquilibrium`](@ref). Any other equilibrium throws an `ArgumentError`.
+[`ShearedTransformEquilibrium`](@ref), [`CubicVacuumEquilibrium`](@ref),
+[`FieldPeriodEquilibrium`](@ref) and [`SolovevEquilibrium`](@ref). Any other equilibrium throws an
+`ArgumentError`.
 
 The boundary ``ψ = 0`` of [`SolovevEquilibriumFRC`](@ref) is open at the axis of symmetry ``x = 0``, so
 the default `labels` throw the `ArgumentError` of [`flux_surface`](@ref) for it. Its surfaces are

@@ -184,6 +184,7 @@ pressure(FieldFunctions(equ), t, x)
 | `ConstantTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `ShearedTransformEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `CubicVacuumEquilibrium` | ✓ | ✓, it is 0 | ✓ | ✓ |
+| `FieldPeriodEquilibrium` | ✓ | ✓ | ✓ | ✓ |
 | `SolovevEquilibrium` | ✓ | ✓ | ✓ | |
 | `SolovevXpointEquilibrium` | ✓ | ✓ | | |
 

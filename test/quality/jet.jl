@@ -28,6 +28,7 @@ const EQUILIBRIA = (
     ("ShearedTransformEquilibrium", ShearedTransformEquilibrium()),
     ("CubicVacuumEquilibrium", CubicVacuumEquilibrium()),
     ("DipoleField", DipoleField()),
+    ("FieldPeriodEquilibrium", FieldPeriodEquilibrium()),
     ("PenningTrapUniformEquilibrium", PenningTrapUniformEquilibrium()),
     ("PenningTrapBottleEquilibrium", PenningTrapBottleEquilibrium()),
     ("PenningTrapAsymmetricEquilibrium", PenningTrapAsymmetricEquilibrium()),
