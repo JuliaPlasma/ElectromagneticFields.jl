@@ -16,9 +16,9 @@ length scale ``\rho_0`` of the paper is 1 here. The vacuum field outside the pla
 constructs, is not in this package.
 
 The coordinates are ``(\rho, \zeta, \eta)``. ``\rho`` and ``\eta`` are constant on a field line, and
-``\zeta`` is the time along it. The map to cartesian coordinates is a closed formula without such an
-inverse, so the equilibrium is a [`MappedEquilibrium`](@ref), which [Charts Given by Their Map](@ref)
-describes.
+``\zeta`` is the time along it. The map to cartesian coordinates is a closed formula, and its inverse is
+found numerically. The equilibrium therefore is a [`MappedEquilibrium`](@ref), which
+[Charts Given by Their Map](@ref) describes.
 
 ```@docs
 FieldPeriodEquilibrium
@@ -141,7 +141,8 @@ field about the ``z`` axis by the angle ``2 \pi m_2 / N``. This is the symmetry 
 \operatorname{sign} (\rho - \rho_a) \sqrt{H (\rho, 0) - H (\rho_a, 0)} = \sqrt{2 \psi} \cos \theta , \qquad
 m_2 \, \eta \, C_4 (\rho) = \sqrt{2 \psi} \sin \theta ,
 ```
-and ``\zeta``. The code finds ``\rho`` from the first equation by bisection.
+and ``\zeta``. The code finds ``\rho`` from the first equation by bisection, so dual numbers give no
+correct derivatives of this function.
 
 
 ## Parameters, Limits and Domain
@@ -193,11 +194,11 @@ The border of the two parts of family 2 is
 ```
 and there is none for ``N = 2``, where the whole family belongs to the first line.
 [Limits of the Axis](@ref) derives these conditions, and the section on the rotational transform below
-gives ``\iota``. For family 3 with ``N = 3``, ``\iota`` is ``- 3 s`` for ``\rho_a`` below about 0.638 and
+gives ``\iota``. For family 3 with ``N = 3``, ``\iota`` is ``- 3 s`` for ``\rho_a`` below about 0.637 and
 ``3 s`` above it. For family 1, every ``\rho_a \ge 1`` has an axis. For the others, the minimum of
-``H (\rho, 0)`` can restrict ``\rho_a`` further, and the constructor tests it. Family 3 with ``N \ge 4``
-has ``|m_2| > 1`` and is also in the range of the knots, which is no separate construction. The same formulas give fields with other mode numbers, and with a smaller ``\rho_a`` for
-``m_2 = N + 1``.
+``H (\rho, 0)`` can restrict ``\rho_a`` further, and the constructor tests it. Family 3 with ``N \ge 3``
+has ``|m_2| > 1`` and is also in the range of the knots, which is no separate construction. The same
+formulas give fields with other mode numbers, and with a smaller ``\rho_a`` for ``m_2 = N + 1``.
 
 These are the parameters of the figures 1 to 3 and 7 of the paper. The sign ``s`` is a choice of this page.
 
@@ -257,7 +258,8 @@ false one,
 **This closed form is not proved, and it is not in the paper.** It was found and checked by a numerical
 scan: the writhe of the axis plus the twist of a field line next to it, for ``N \le 5``,
 ``-6 \le m_2 \le 7``, 47 positions of the axis in ``[0.45, 1.6]`` and both signs ``s``. It agrees in each
-case in which two numbers of points give the same integer.
+case in which two numbers of points give the same integer. `scripts/scan_field_period_linking_number.jl`
+repeats the scan.
 
 The linking number can change only where the axis crosses itself. At ``|C_2| = |C_1 - C_3|`` the axis
 meets the ``z`` axis, because ``x + i y = e^{i m_2 \zeta} (C_1 + C_2 - C_3)`` at ``\zeta = 0`` and

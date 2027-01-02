@@ -41,9 +41,10 @@ The flux label is ``ψ = (H (ρ, η) - H (ρ_a, 0)) / 2`` with
 \operatorname{sign} (ρ - ρ_a) \sqrt{H (ρ, 0) - H (ρ_a, 0)} = \sqrt{2 ψ} \cos θ , \qquad
 m_2 \, η \, C_4 (ρ) = \sqrt{2 ψ} \sin θ ,
 ```
-and it throws an `ArgumentError` for a label outside ``[0, ψ_b]``. The
-[`rotational_transform`](@ref) is an integer, the same one on every surface. It is the linking number of
-a field line with the axis, and it is opposite in sign to ``ι`` in the paper.
+and it throws an `ArgumentError` for a label outside ``[0, ψ_b]``. It finds ``ρ`` by bisection, so dual
+numbers give no correct derivatives of it. The [`rotational_transform`](@ref) is an integer, the same one
+on every surface. It is the linking number of a field line with the axis, and it is opposite in sign to
+``ι`` in the paper.
 
 Parameters:
 * `N`: number of field periods, at least 1
@@ -53,7 +54,7 @@ Parameters:
 * `s`: sign of ``C_2``, 1 or -1
 
 The default ``m_2 = N + 1`` is the family 1 of the paper. ``m_2 = 1`` is the family 2,
-``m_2 = 1 - N`` is the family 3, and ``1 < |m_2| < N`` are knots.
+``m_2 = 1 - N`` is the family 3. For ``1 < |m_2| < N`` the magnetic axis can be a knot.
 
 The constructor throws an `ArgumentError` for any other value, and where the parameters give no
 equilibrium: without a magnetic axis at ``ρ_a``, with an axis that crosses itself because
@@ -216,7 +217,8 @@ function _field_period_regular(modes, Hₐ, ρₐ, ψ_b, ρ₋, ρ₊)
 end
 
 # The linking number of a field line with the axis, divided by s N. The closed form was found and checked
-# with a numerical scan over the parameters. It is not proved, and it is not in the paper.
+# with a numerical scan over the parameters, which `scripts/scan_field_period_linking_number.jl` repeats.
+# It is not proved, and it is not in the paper.
 function _field_period_turns(ρₐ, modes)
     (; N, m₂) = modes
     m₁, m₃ = m₂ - N, m₂ + N
